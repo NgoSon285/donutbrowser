@@ -5491,6 +5491,8 @@
     "openInBrowser": "在浏览器中打开",
     "notRunning": "{{app}} 未在 {{url}} 运行。",
     "howToStart": "请在 Donut Browser 仓库文件夹中启动工作室应用，然后重试。",
-    "retry": "重试"
+    "retry": "重试",
+    "running": "运行中",
+    "stopped": "未运行"
   }
 }

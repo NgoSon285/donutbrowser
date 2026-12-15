@@ -32,6 +32,11 @@ pnpm studio      # mở SUpload (nếu chưa chạy) rồi SMUSE: http://127.0.0
 
 Ctrl+C tắt những gì lệnh này đã mở. Mở Donut Browser riêng như bình thường.
 
+Trong Donut, trang **Studio** (thanh bên trái) hiện SMUSE và SUpload ngay trong cửa sổ Donut. Donut mở chúng với
+`?embed=donut&theme=dark|light` và gửi `{source: "donut", type: "theme", mode}` khi đổi giao diện; khi nhúng, hai app
+ẩn logo và nút đổi giao diện, theo giao diện sáng/tối của Donut (`web/src/lib/embed.ts`, `frontend/src/lib/embed.js`).
+Mở thẳng trong trình duyệt thì vẫn như cũ.
+
 ## Kiểm thử
 
 Workflow `.github/workflows/studio.yml` chạy test của hai app khi `studio/**` thay đổi; bản `SUpload.exe` build khi bấm

@@ -36,3 +36,21 @@ describe("insertSnippet()", () => {
     expect(insertSnippet("", { kind: "signature", content: "Hotline" })).toBe("Hotline");
   });
 });
+
+import { donutThemeFrom, parseEmbed } from "./embed";
+describe("embed", () => {
+  it("chỉ nhúng khi Donut mở với embed=donut, mặc định giao diện sáng", () => {
+    expect(parseEmbed("?embed=donut&theme=dark")).toEqual({ embedded: true, theme: "dark" });
+    expect(parseEmbed("?embed=donut")).toEqual({ embedded: true, theme: "light" });
+    expect(parseEmbed("?embed=other&theme=dark")).toEqual({ embedded: false, theme: null });
+    expect(parseEmbed("")).toEqual({ embedded: false, theme: null });
+  });
+  it("chỉ nhận tin đổi giao diện từ khung cha, đúng dạng", () => {
+    const parent = {};
+    expect(donutThemeFrom({ source: parent, data: { source: "donut", type: "theme", mode: "dark" } }, parent)).toBe("dark");
+    expect(donutThemeFrom({ source: {}, data: { source: "donut", type: "theme", mode: "dark" } }, parent)).toBe(null);
+    expect(donutThemeFrom({ source: parent, data: { source: "x", type: "theme", mode: "dark" } }, parent)).toBe(null);
+    expect(donutThemeFrom({ source: parent, data: { source: "donut", type: "theme", mode: "blue" } }, parent)).toBe(null);
+    expect(donutThemeFrom({ source: parent, data: "hi" }, parent)).toBe(null);
+  });
+});

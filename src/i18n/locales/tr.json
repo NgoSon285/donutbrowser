@@ -5491,6 +5491,8 @@
     "openInBrowser": "Tarayıcıda aç",
     "notRunning": "{{app}}, {{url}} adresinde çalışmıyor.",
     "howToStart": "Stüdyo uygulamalarını Donut Browser deposunun klasöründen başlatıp tekrar deneyin.",
-    "retry": "Tekrar dene"
+    "retry": "Tekrar dene",
+    "running": "Çalışıyor",
+    "stopped": "Çalışmıyor"
   }
 }

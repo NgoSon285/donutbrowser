@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { storageSet } from '@/lib/utils';
+import { EMBED, onDonutTheme } from '@/lib/embed';
 
 const EVENT = 'smuse-theme';
 const isDark = () => document.documentElement.classList.contains('dark');
@@ -11,7 +12,11 @@ export function useTheme() {
   useEffect(() => {
     const sync = () => setDark(isDark());
     window.addEventListener(EVENT, sync);
-    return () => window.removeEventListener(EVENT, sync);
+    // embedded in Donut: follow its theme, never store it (the standalone choice stays as it was)
+    const stop = EMBED.embedded
+      ? onDonutTheme(mode => { document.documentElement.classList.toggle('dark', mode === 'dark'); window.dispatchEvent(new Event(EVENT)); })
+      : undefined;
+    return () => { window.removeEventListener(EVENT, sync); stop?.(); };
   }, []);
 
   const toggle = useCallback(() => {
@@ -21,5 +26,6 @@ export function useTheme() {
     window.dispatchEvent(new Event(EVENT));
   }, []);
 
-  return { dark, toggle };
+  /** false inside Donut: the theme comes from Donut there. */
+  return { dark, toggle, canToggle: !EMBED.embedded };
 }

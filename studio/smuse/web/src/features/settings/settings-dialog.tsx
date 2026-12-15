@@ -37,7 +37,7 @@ function Row({ title, hint, children }: { title: string; hint?: ReactNode; child
 
 export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { state, run } = useSmuse();
-  const { dark, toggle } = useTheme();
+  const { dark, toggle, canToggle } = useTheme();
   const [draft, setDraft] = useState<Settings | null>(null);
   const [info, setInfo] = useState<SettingsInfo | null>(null);
   const [saving, setSaving] = useState(false);
@@ -324,7 +324,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 </TabsContent>
 
                 <TabsContent value="system" className="divide-y">
-                  <Row title="Giao diện tối"><Switch checked={dark} onCheckedChange={toggle} /></Row>
+                  {canToggle && <Row title="Giao diện tối"><Switch checked={dark} onCheckedChange={toggle} /></Row>}
                   <Row title="Thông báo trên máy" hint={desktopNotify.supported()
                     ? 'Báo khi video ghép xong, đã đăng/hẹn đăng, chiến dịch xong hoặc lỗi, cookie hết hạn, kể cả khi đang mở tab khác. Thông báo do trình duyệt hiện, không gửi đi đâu.'
                     : 'Trình duyệt này không hỗ trợ thông báo.'}>

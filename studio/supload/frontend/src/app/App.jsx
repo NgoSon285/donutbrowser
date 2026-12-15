@@ -21,6 +21,7 @@ import ReviewPage from "../features/review/ReviewPage";
 import SettingsPage from "../features/settings/SettingsPage";
 import { HealthBanner } from "../components";
 import { configured, defaultPage, KIND_LABEL, pageInitial, pagesOf } from "../lib/page";
+import { EMBED } from "../lib/embed";
 import { storage } from "../lib/storage";
 import { AppContext } from "./context";
 
@@ -75,6 +76,14 @@ function ConnectionCard({ state, onClick }) {
   );
 }
 
+/** Trạng thái làm việc: trên thanh đầu trang, hoặc đầu menu khi nhúng trong Donut (không có thanh đầu trang). */
+function StatusBadge({ state, offline }) {
+  if (offline) return <Badge color="red" variant="light">Mất kết nối tới ứng dụng</Badge>;
+  if (state && state.worker !== "Đang rảnh")
+    return <Badge color="orange" variant="light" leftSection="●" maw={320} style={{ textTransform: "none" }}>{state.worker}</Badge>;
+  return <Badge color="teal" variant="light" leftSection="●" style={{ textTransform: "none" }}>Sẵn sàng</Badge>;
+}
+
 export default function App() {
   const [state, setState] = useState(null);
   const [offline, setOffline] = useState(false);
@@ -119,8 +128,9 @@ export default function App() {
   return (
     <AppContext.Provider value={ctx}>
       <AppShell
-        header={{ height: 56, collapsed: false }}
-        navbar={{ width: 250, breakpoint: "sm", collapsed: { mobile: !opened } }}
+        header={{ height: 56, collapsed: EMBED.embedded }}
+        // nhúng trong Donut: không có thanh đầu trang (nút menu), nên menu luôn hiện
+        navbar={{ width: EMBED.embedded ? 220 : 250, breakpoint: EMBED.embedded ? 0 : "sm", collapsed: { mobile: !opened && !EMBED.embedded } }}
         padding={isFlow ? 0 : "lg"}
       >
         <AppShell.Header px="md">
@@ -131,18 +141,17 @@ export default function App() {
               <Text fw={700} size="lg">SUpload</Text>
             </Group>
             <Group gap="xs" wrap="nowrap">
-              {offline ? (
-                <Badge color="red" variant="light">Mất kết nối tới ứng dụng</Badge>
-              ) : state && state.worker !== "Đang rảnh" ? (
-                <Badge color="orange" variant="light" leftSection="●" maw={320} style={{ textTransform: "none" }}>{state.worker}</Badge>
-              ) : (
-                <Badge color="teal" variant="light" leftSection="●" style={{ textTransform: "none" }}>Sẵn sàng</Badge>
-              )}
+              <StatusBadge state={state} offline={offline} />
             </Group>
           </Group>
         </AppShell.Header>
 
         <AppShell.Navbar p="sm">
+          {EMBED.embedded && (
+            <AppShell.Section mb="sm">
+              <StatusBadge state={state} offline={offline} />
+            </AppShell.Section>
+          )}
           <AppShell.Section grow>
             <Stack gap={4}>
               {VIEWS.map(({ id, label, icon: Icon }) => {
@@ -165,7 +174,7 @@ export default function App() {
           <AppShell.Section>
             <Stack gap="sm">
               <ConnectionCard state={state} onClick={() => setView("settings")} />
-              <ThemeSwitch />
+              {!EMBED.embedded && <ThemeSwitch />}
             </Stack>
           </AppShell.Section>
         </AppShell.Navbar>

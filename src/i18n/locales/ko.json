@@ -5491,6 +5491,8 @@
     "openInBrowser": "브라우저에서 열기",
     "notRunning": "{{app}}이(가) {{url}}에서 실행되고 있지 않습니다.",
     "howToStart": "Donut Browser 저장소 폴더에서 스튜디오 앱을 실행한 뒤 다시 시도하세요.",
-    "retry": "다시 시도"
+    "retry": "다시 시도",
+    "running": "실행 중",
+    "stopped": "실행 안 됨"
   }
 }

@@ -5491,6 +5491,8 @@
     "openInBrowser": "Im Browser öffnen",
     "notRunning": "{{app}} läuft nicht unter {{url}}.",
     "howToStart": "Starte die Studio-Apps im Ordner des Donut-Browser-Repositorys und versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "running": "Läuft",
+    "stopped": "Läuft nicht"
   }
 }

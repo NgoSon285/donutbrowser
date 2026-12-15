@@ -5547,6 +5547,8 @@
     "openInBrowser": "Ouvrir dans le navigateur",
     "notRunning": "{{app}} ne tourne pas sur {{url}}.",
     "howToStart": "Lancez les applis Studio depuis le dossier du dépôt Donut Browser, puis réessayez.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "running": "En cours",
+    "stopped": "Arrêté"
   }
 }

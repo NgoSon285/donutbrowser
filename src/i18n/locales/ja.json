@@ -5491,6 +5491,8 @@
     "openInBrowser": "ブラウザで開く",
     "notRunning": "{{app}} は {{url}} で起動していません。",
     "howToStart": "Donut Browser のリポジトリフォルダからスタジオアプリを起動して、もう一度お試しください。",
-    "retry": "再試行"
+    "retry": "再試行",
+    "running": "実行中",
+    "stopped": "停止中"
   }
 }

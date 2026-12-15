@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { MantineProvider, createTheme, localStorageColorSchemeManager } from "@mantine/core";
 import { DatesProvider } from "@mantine/dates";
@@ -14,6 +14,7 @@ import "@xyflow/react/dist/style.css";
 import "./styles.css";
 
 import App from "./app/App";
+import { EMBED, onDonutTheme } from "./lib/embed";
 
 const theme = createTheme({
   primaryColor: "indigo",
@@ -30,15 +31,26 @@ const theme = createTheme({
 
 const colorSchemeManager = localStorageColorSchemeManager({ key: "supload-color-scheme" });
 
+/** Nhúng trong Donut: giao diện sáng/tối theo Donut (không lưu), còn lại theo lựa chọn của người dùng. */
+function Root({ children }) {
+  const [scheme, setScheme] = useState(EMBED.theme ?? undefined);
+  useEffect(() => (EMBED.embedded ? onDonutTheme(setScheme) : undefined), []);
+  return (
+    <MantineProvider theme={theme} defaultColorScheme="auto" colorSchemeManager={colorSchemeManager} forceColorScheme={scheme}>
+      {children}
+    </MantineProvider>
+  );
+}
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <MantineProvider theme={theme} defaultColorScheme="auto" colorSchemeManager={colorSchemeManager}>
+    <Root>
       <DatesProvider settings={{ locale: "vi", firstDayOfWeek: 1 }}>
         <ModalsProvider labels={{ confirm: "Đồng ý", cancel: "Huỷ" }}>
           <Notifications position="bottom-right" limit={4} />
           <App />
         </ModalsProvider>
       </DatesProvider>
-    </MantineProvider>
+    </Root>
   </React.StrictMode>
 );

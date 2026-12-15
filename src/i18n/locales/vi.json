@@ -5491,6 +5491,8 @@
     "openInBrowser": "Mở trong trình duyệt",
     "notRunning": "{{app}} chưa chạy ở {{url}}.",
     "howToStart": "Mở các app studio từ thư mục repo Donut Browser, rồi thử lại.",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "running": "Đang chạy",
+    "stopped": "Chưa chạy"
   }
 }
