@@ -7,6 +7,8 @@
 
 # npm/yarn lock files (project uses pnpm only)
 **/package-lock.json
+# ...except the studio apps, which use npm (their CI and studio/install.mjs run `npm ci`)
+!studio/**/package-lock.json
 **/yarn.lock
 
 # testing

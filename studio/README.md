@@ -14,23 +14,20 @@ Hai app nói chuyện với nhau và với Donut qua HTTP trên máy:
   Donut chỉ cho điều khiển profile khi tài khoản Donut có quyền browser automation; nếu không, các app báo lỗi 402
   và vẫn chạy được bằng Chrome trên máy.
 
-## Cài đặt (một lần)
+## Cài đặt và chạy
+
+Cần: Node.js 22 + pnpm, Rust + [các thư viện Tauri](https://v2.tauri.app/start/prerequisites/), Python 3.10+, ffmpeg.
 
 ```bash
-pnpm studio:install                      # smuse: npm ci + build giao diện
-cd studio/supload && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # SUpload
+pnpm install     # Donut + smuse (npm ci, build giao diện) + SUpload (.venv, pip) trong một lệnh
+pnpm start       # SUpload, SMUSE và Donut (tauri dev) cùng lúc; đóng Donut hoặc Ctrl+C là tắt hết
 ```
 
-Windows (SUpload): `python -m venv .venv` rồi `.venv\Scripts\pip install -r requirements.txt`.
-Cần thêm ffmpeg cho smuse (ghép video, nối clip).
+`pnpm install` không bao giờ hỏng vì phần studio: thiếu Python hay lỗi mạng thì chỉ in ra việc cần làm
+(`studio/install.mjs`). Trong CI, hoặc với `DONUT_SKIP_STUDIO=1`, phần studio được bỏ qua. `pnpm start` kiểm tra lại
+phần cài đặt trước khi chạy (gần như tức thì khi không có gì đổi), nên sau `git pull` không cần nhớ cài lại.
 
-## Chạy
-
-```bash
-pnpm studio      # mở SUpload (nếu chưa chạy) rồi SMUSE: http://127.0.0.1:7788
-```
-
-Ctrl+C tắt những gì lệnh này đã mở. Mở Donut Browser riêng như bình thường.
+Lệnh lẻ khi cần: `pnpm studio` chỉ chạy SMUSE + SUpload (không mở Donut), `pnpm studio:install` chỉ cài phần studio.
 
 Trong Donut, trang **Studio** (thanh bên trái) hiện SMUSE và SUpload ngay trong cửa sổ Donut. Donut mở chúng với
 `?embed=donut&theme=dark|light` và gửi `{source: "donut", type: "theme", mode}` khi đổi giao diện; khi nhúng, hai app
