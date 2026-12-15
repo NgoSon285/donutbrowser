@@ -3023,7 +3023,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: đang chạy",
     "agent": "Tác nhân",
-    "agentWaiting": "Tác nhân, yêu cầu đang chờ: {{count}}"
+    "agentWaiting": "Tác nhân, yêu cầu đang chờ: {{count}}",
+    "studio": "Studio"
   },
   "pageTitle": {
     "proxies": "Mạng",
@@ -3038,7 +3039,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Thùng rác",
     "agent": "Tác nhân",
-    "previews": "Xem trước trực tiếp"
+    "previews": "Xem trước trực tiếp",
+    "studio": "Studio"
   },
   "encryption": {
     "required": {
@@ -5483,5 +5485,12 @@
       "stoppedLateKept": "{{name}} đã được tạo và không thể xóa",
       "downloadFailed": "Quá trình tải Wayfern đã dừng, nên {{name}} chưa được tạo"
     }
+  },
+  "studio": {
+    "reload": "Tải lại",
+    "openInBrowser": "Mở trong trình duyệt",
+    "notRunning": "{{app}} chưa chạy ở {{url}}.",
+    "howToStart": "Mở các app studio từ thư mục repo Donut Browser, rồi thử lại.",
+    "retry": "Thử lại"
   }
 }

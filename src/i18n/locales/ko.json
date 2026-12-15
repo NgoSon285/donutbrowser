@@ -3023,7 +3023,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: 실행 중",
     "agent": "에이전트",
-    "agentWaiting": "에이전트, 기다리는 요청: {{count}}"
+    "agentWaiting": "에이전트, 기다리는 요청: {{count}}",
+    "studio": "스튜디오"
   },
   "pageTitle": {
     "proxies": "네트워크",
@@ -3038,7 +3039,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "휴지통",
     "agent": "에이전트",
-    "previews": "실시간 미리보기"
+    "previews": "실시간 미리보기",
+    "studio": "스튜디오"
   },
   "encryption": {
     "required": {
@@ -5483,5 +5485,12 @@
       "stoppedLateKept": "{{name}}이(가) 이미 만들어졌고 삭제할 수 없었습니다",
       "downloadFailed": "Wayfern 다운로드가 중지되어 {{name}}이(가) 만들어지지 않았습니다"
     }
+  },
+  "studio": {
+    "reload": "새로고침",
+    "openInBrowser": "브라우저에서 열기",
+    "notRunning": "{{app}}이(가) {{url}}에서 실행되고 있지 않습니다.",
+    "howToStart": "Donut Browser 저장소 폴더에서 스튜디오 앱을 실행한 뒤 다시 시도하세요.",
+    "retry": "다시 시도"
   }
 }

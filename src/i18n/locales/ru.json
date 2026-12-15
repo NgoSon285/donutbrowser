@@ -3063,7 +3063,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: сейчас работает",
     "agent": "Агент",
-    "agentWaiting": "Агент, ожидающих запросов: {{count}}"
+    "agentWaiting": "Агент, ожидающих запросов: {{count}}",
+    "studio": "Студия"
   },
   "pageTitle": {
     "proxies": "Сеть",
@@ -3078,7 +3079,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Корзина",
     "agent": "Агент",
-    "previews": "Живой просмотр"
+    "previews": "Живой просмотр",
+    "studio": "Студия"
   },
   "encryption": {
     "required": {
@@ -5605,5 +5607,12 @@
       "stoppedLateKept": "{{name}} уже был создан, и удалить его не удалось",
       "downloadFailed": "Загрузка Wayfern остановилась, поэтому {{name}} не создан"
     }
+  },
+  "studio": {
+    "reload": "Обновить",
+    "openInBrowser": "Открыть в браузере",
+    "notRunning": "{{app}} не запущен по адресу {{url}}.",
+    "howToStart": "Запустите приложения студии из папки репозитория Donut Browser и попробуйте снова.",
+    "retry": "Повторить"
   }
 }

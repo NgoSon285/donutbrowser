@@ -3043,7 +3043,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot : en cours d'exécution",
     "agent": "Agent",
-    "agentWaiting": "Agent, demandes en attente : {{count}}"
+    "agentWaiting": "Agent, demandes en attente : {{count}}",
+    "studio": "Studio"
   },
   "pageTitle": {
     "proxies": "Réseau",
@@ -3058,7 +3059,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Corbeille",
     "agent": "Agent",
-    "previews": "Aperçus en direct"
+    "previews": "Aperçus en direct",
+    "studio": "Studio"
   },
   "encryption": {
     "required": {
@@ -5539,5 +5541,12 @@
       "stoppedLateKept": "{{name}} était déjà créé et n'a pas pu être supprimé",
       "downloadFailed": "Le téléchargement de Wayfern s'est arrêté, donc {{name}} n'a pas été créé"
     }
+  },
+  "studio": {
+    "reload": "Recharger",
+    "openInBrowser": "Ouvrir dans le navigateur",
+    "notRunning": "{{app}} ne tourne pas sur {{url}}.",
+    "howToStart": "Lancez les applis Studio depuis le dossier du dépôt Donut Browser, puis réessayez.",
+    "retry": "Réessayer"
   }
 }

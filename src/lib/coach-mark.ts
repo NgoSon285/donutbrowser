@@ -10,6 +10,7 @@ export const COACH_ANCHORS = [
   "rail-groups",
   "rail-cookieBot",
   "rail-agent",
+  "rail-studio",
   "rail-integrations",
   "rail-account",
   "rail-more",

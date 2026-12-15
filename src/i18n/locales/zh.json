@@ -3023,7 +3023,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot：正在运行",
     "agent": "智能体",
-    "agentWaiting": "智能体，等待处理的请求：{{count}}"
+    "agentWaiting": "智能体，等待处理的请求：{{count}}",
+    "studio": "工作室"
   },
   "pageTitle": {
     "proxies": "网络",
@@ -3038,7 +3039,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "回收站",
     "agent": "智能体",
-    "previews": "实时预览"
+    "previews": "实时预览",
+    "studio": "工作室"
   },
   "encryption": {
     "required": {
@@ -5483,5 +5485,12 @@
       "stoppedLateKept": "{{name}} 已创建，且无法删除",
       "downloadFailed": "Wayfern 下载已停止，因此 {{name}} 未创建"
     }
+  },
+  "studio": {
+    "reload": "重新加载",
+    "openInBrowser": "在浏览器中打开",
+    "notRunning": "{{app}} 未在 {{url}} 运行。",
+    "howToStart": "请在 Donut Browser 仓库文件夹中启动工作室应用，然后重试。",
+    "retry": "重试"
   }
 }

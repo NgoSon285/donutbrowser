@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuBot,
+  LuClapperboard,
   LuCloud,
   LuCookie,
   LuDownload,
@@ -42,6 +43,7 @@ export type AppPage =
   | "groups"
   | "cookieBot"
   | "agent"
+  | "studio"
   | "vpns"
   | "settings"
   | "integrations"
@@ -235,6 +237,7 @@ export const PAGE_ICONS: Record<AppPage, PageIcon> = {
   groups: LuUsers,
   cookieBot: LuCookie,
   agent: LuBot,
+  studio: LuClapperboard,
   integrations: LuPlug,
   account: LuCloud,
   import: LuDownload,
@@ -252,6 +255,7 @@ const PAGE_ORDER: AppPage[] = [
   "groups",
   "cookieBot",
   "agent",
+  "studio",
   "integrations",
   "account",
   "import",
@@ -405,6 +409,7 @@ const TOP_ITEMS: RailItem[] = [
   { page: "groups", labelKey: "rail.groups", anchor: "rail-groups" },
   { page: "cookieBot", labelKey: "rail.cookieBot", anchor: "rail-cookieBot" },
   { page: "agent", labelKey: "rail.agent", anchor: "rail-agent" },
+  { page: "studio", labelKey: "rail.studio", anchor: "rail-studio" },
   {
     page: "integrations",
     labelKey: "rail.integrations",

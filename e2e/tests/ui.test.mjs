@@ -2624,6 +2624,57 @@ test("soft table and creation surfaces stay quiet and readable in every theme", 
     { seedDownloadedBrowser: true },
   );
 });
+test("the Studio page explains how to start the studio apps, then shows SMUSE inside Donut", async () => {
+  await withApp("ui-studio", async (app) => {
+    await app.clickSelector('[aria-label="Studio"]');
+    await app.waitFor(
+      () =>
+        app.execute(
+          `return Boolean(document.querySelector('[data-testid="studio-down"]'));`,
+        ),
+      { description: "studio not running" },
+    );
+    assert.match(await app.bodyText(), /pnpm studio/);
+
+    // A stand-in for SMUSE on its fixed address: the page must load it in a
+    // frame that the app's CSP (frame-src) lets through.
+    const { createServer } = await import("node:http");
+    const smuse = createServer((req, res) => {
+      res.writeHead(200, {
+        "Content-Type": req.url.startsWith("/api/")
+          ? "application/json"
+          : "text/html",
+      });
+      res.end(req.url.startsWith("/api/") ? "{}" : "<p>smuse stand-in</p>");
+    });
+    await new Promise((resolve, reject) => {
+      smuse.once("error", reject);
+      smuse.listen(7788, "127.0.0.1", resolve);
+    });
+    try {
+      await app.execute(
+        `window.__studioCsp = []; document.addEventListener("securitypolicyviolation", (e) => window.__studioCsp.push(e.blockedURI + " " + e.violatedDirective));`,
+      );
+      await app.clickText(en.studio.retry);
+      await app.waitFor(
+        () =>
+          app.execute(
+            `return document.querySelector('[data-testid="studio-frame-smuse"]')?.getAttribute("src") ?? null;`,
+          ),
+        { description: "SMUSE frame" },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      assert.deepEqual(
+        await app.execute("return window.__studioCsp;"),
+        [],
+        "the SMUSE frame must not be blocked by the CSP",
+      );
+    } finally {
+      await new Promise((resolve) => smuse.close(resolve));
+    }
+  });
+});
+
 test("the integrations page ships only the Local API tab and never names remote control for a regular desktop", async () => {
   await withApp("ui-integrations", async (app) => {
     const modifier =

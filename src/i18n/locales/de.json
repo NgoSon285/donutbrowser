@@ -3023,7 +3023,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: läuft gerade",
     "agent": "Agent",
-    "agentWaiting": "Agent, wartende Anfragen: {{count}}"
+    "agentWaiting": "Agent, wartende Anfragen: {{count}}",
+    "studio": "Studio"
   },
   "pageTitle": {
     "proxies": "Netzwerk",
@@ -3038,7 +3039,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Papierkorb",
     "agent": "Agent",
-    "previews": "Live-Vorschau"
+    "previews": "Live-Vorschau",
+    "studio": "Studio"
   },
   "encryption": {
     "required": {
@@ -5483,5 +5485,12 @@
       "stoppedLateKept": "{{name}} war schon erstellt und konnte nicht gelöscht werden",
       "downloadFailed": "Der Wayfern-Download wurde beendet, daher wurde {{name}} nicht erstellt"
     }
+  },
+  "studio": {
+    "reload": "Neu laden",
+    "openInBrowser": "Im Browser öffnen",
+    "notRunning": "{{app}} läuft nicht unter {{url}}.",
+    "howToStart": "Starte die Studio-Apps im Ordner des Donut-Browser-Repositorys und versuche es erneut.",
+    "retry": "Erneut versuchen"
   }
 }

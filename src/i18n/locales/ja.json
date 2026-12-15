@@ -3023,7 +3023,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot：実行中",
     "agent": "エージェント",
-    "agentWaiting": "エージェント、対応待ちのリクエスト: {{count}}"
+    "agentWaiting": "エージェント、対応待ちのリクエスト: {{count}}",
+    "studio": "スタジオ"
   },
   "pageTitle": {
     "proxies": "ネットワーク",
@@ -3038,7 +3039,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "ゴミ箱",
     "agent": "エージェント",
-    "previews": "ライブプレビュー"
+    "previews": "ライブプレビュー",
+    "studio": "スタジオ"
   },
   "encryption": {
     "required": {
@@ -5483,5 +5485,12 @@
       "stoppedLateKept": "{{name}} はすでに作成されており、削除できませんでした",
       "downloadFailed": "Wayfern のダウンロードが停止したため、{{name}} は作成されませんでした"
     }
+  },
+  "studio": {
+    "reload": "再読み込み",
+    "openInBrowser": "ブラウザで開く",
+    "notRunning": "{{app}} は {{url}} で起動していません。",
+    "howToStart": "Donut Browser のリポジトリフォルダからスタジオアプリを起動して、もう一度お試しください。",
+    "retry": "再試行"
   }
 }

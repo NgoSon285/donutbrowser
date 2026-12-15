@@ -3023,7 +3023,8 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: şu anda çalışıyor",
     "agent": "Ajan",
-    "agentWaiting": "Ajan, bekleyen istekler: {{count}}"
+    "agentWaiting": "Ajan, bekleyen istekler: {{count}}",
+    "studio": "Stüdyo"
   },
   "pageTitle": {
     "proxies": "Ağ",
@@ -3038,7 +3039,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Çöp Kutusu",
     "agent": "Ajan",
-    "previews": "Canlı önizlemeler"
+    "previews": "Canlı önizlemeler",
+    "studio": "Stüdyo"
   },
   "encryption": {
     "required": {
@@ -5483,5 +5485,12 @@
       "stoppedLateKept": "{{name}} zaten oluşturulmuştu ve silinemedi",
       "downloadFailed": "Wayfern indirmesi durdu, bu yüzden {{name}} oluşturulmadı"
     }
+  },
+  "studio": {
+    "reload": "Yenile",
+    "openInBrowser": "Tarayıcıda aç",
+    "notRunning": "{{app}}, {{url}} adresinde çalışmıyor.",
+    "howToStart": "Stüdyo uygulamalarını Donut Browser deposunun klasöründen başlatıp tekrar deneyin.",
+    "retry": "Tekrar dene"
   }
 }
