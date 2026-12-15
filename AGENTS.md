@@ -128,6 +128,8 @@ donutbrowser/
 │   ├── api-paths.json              # Snapshot of every published operation; drift check for both SDKs
 │   ├── python/                     # `donutbrowser` (stdlib only, pytest)
 │   └── node/                       # `@donutbrowser/sdk` (ESM TypeScript, node --test)
+├── studio/                         # Personal apps run beside Donut over its local REST API: smuse (muse.ai video, Node)
+│                                   # and supload (Facebook Page posting, Python). Own tests (studio.yml); excluded from biome and typos
 ├── packaging/                      # Flatpak manifest, shared AppStream metainfo, Linux package smoke tests
 ├── snap/                           # snapcraft.yaml (strict confinement, repackages the .deb)
 ├── flake.nix                       # Nix development environment

@@ -1,0 +1,16 @@
+import { Toaster as Sonner, type ToasterProps } from 'sonner';
+
+function Toaster(props: ToasterProps) {
+  const dark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  return (
+    <Sonner
+      theme={dark ? 'dark' : 'light'}
+      position="top-right"
+      richColors
+      closeButton
+      style={{ '--normal-bg': 'var(--popover)', '--normal-text': 'var(--popover-foreground)', '--normal-border': 'var(--border)' } as React.CSSProperties}
+      {...props}
+    />
+  );
+}
+export { Toaster };

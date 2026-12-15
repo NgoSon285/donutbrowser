@@ -11,6 +11,8 @@ extend-exclude = [
     "packaging/flatpak/patches/",
     # Keys and ciphertext of the chat sync test vector, in base64url.
     "src-tauri/src/agent_tasks/chat_sync/test-vector.json",
+    # The studio apps (smuse, SUpload) are written in Vietnamese and have their own checks (studio.yml).
+    "studio/",
 ]
 
 [default.extend-words]
