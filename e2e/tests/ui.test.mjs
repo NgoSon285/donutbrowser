@@ -2634,7 +2634,10 @@ test("the Studio page explains how to start the studio apps, then shows SMUSE in
       false,
     );
     await app.clickSelector(`[aria-label="${en.rail.more.label}"]`);
-    await app.clickText(en.rail.more.studio, { roles: ["menuitem"] });
+    await app.clickText(en.rail.more.studio, {
+      exact: false,
+      roles: ["menuitem"],
+    });
     await app.waitFor(
       () =>
         app.execute(
