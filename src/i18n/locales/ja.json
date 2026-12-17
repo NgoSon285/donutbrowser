@@ -3015,7 +3015,9 @@
       "feedback": "フィードバックを送信",
       "feedbackHint": "不具合の報告やアイデアの共有",
       "previews": "ライブプレビュー",
-      "previewsHint": "実行中のすべてのプロファイルを一覧"
+      "previewsHint": "実行中のすべてのプロファイルを一覧",
+      "studio": "スタジオ",
+      "studioHint": "SMUSE と SUpload"
     },
     "network": "ネットワーク",
     "integrations": "連携",
@@ -3023,8 +3025,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot：実行中",
     "agent": "エージェント",
-    "agentWaiting": "エージェント、対応待ちのリクエスト: {{count}}",
-    "studio": "スタジオ"
+    "agentWaiting": "エージェント、対応待ちのリクエスト: {{count}}"
   },
   "pageTitle": {
     "proxies": "ネットワーク",

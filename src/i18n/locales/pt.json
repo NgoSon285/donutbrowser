@@ -3035,7 +3035,9 @@
       "feedback": "Enviar feedback",
       "feedbackHint": "Relatar um erro ou compartilhar uma ideia",
       "previews": "Pré-visualizações ao vivo",
-      "previewsHint": "Todos os perfis em execução de relance"
+      "previewsHint": "Todos os perfis em execução de relance",
+      "studio": "Studio",
+      "studioHint": "Apps SMUSE e SUpload"
     },
     "network": "Rede",
     "integrations": "Integrações",
@@ -3043,8 +3045,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: em execução agora",
     "agent": "Agente",
-    "agentWaiting": "Agente, pedidos à espera: {{count}}",
-    "studio": "Studio"
+    "agentWaiting": "Agente, pedidos à espera: {{count}}"
   },
   "pageTitle": {
     "proxies": "Rede",

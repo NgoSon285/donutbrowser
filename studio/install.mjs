@@ -31,6 +31,7 @@ function stale(target, sources) {
 }
 
 function smuse() {
+  if (!fs.existsSync(path.join(SMUSE, 'package.json'))) return; // removed: nothing to set up
   const lock = path.join(SMUSE, 'package-lock.json');
   const installed = path.join(SMUSE, 'node_modules', '.package-lock.json');
   if (stale(installed, [lock])) {
@@ -61,6 +62,7 @@ function findPython() {
 }
 
 function supload() {
+  if (!fs.existsSync(path.join(SUPLOAD, 'requirements.txt'))) return;
   const venv = path.join(SUPLOAD, '.venv');
   const py = WIN ? path.join(venv, 'Scripts', 'python.exe') : path.join(venv, 'bin', 'python');
   const marker = path.join(venv, '.supload-installed');
@@ -79,6 +81,7 @@ function supload() {
 }
 
 function ffmpeg() {
+  if (!fs.existsSync(path.join(SMUSE, 'package.json'))) return; // only SMUSE needs it
   const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-version'], { encoding: 'utf8' });
   if (r.status !== 0) say('Chưa có ffmpeg: smuse cần nó để ghép video (macOS: brew install ffmpeg · Windows: winget install ffmpeg · Linux: apt install ffmpeg)');
 }

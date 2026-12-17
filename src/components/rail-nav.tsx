@@ -255,12 +255,12 @@ const PAGE_ORDER: AppPage[] = [
   "groups",
   "cookieBot",
   "agent",
-  "studio",
   "integrations",
   "account",
   "import",
   "shortcuts",
   "previews",
+  "studio",
   "trash",
   "settings",
 ];
@@ -409,7 +409,6 @@ const TOP_ITEMS: RailItem[] = [
   { page: "groups", labelKey: "rail.groups", anchor: "rail-groups" },
   { page: "cookieBot", labelKey: "rail.cookieBot", anchor: "rail-cookieBot" },
   { page: "agent", labelKey: "rail.agent", anchor: "rail-agent" },
-  { page: "studio", labelKey: "rail.studio", anchor: "rail-studio" },
   {
     page: "integrations",
     labelKey: "rail.integrations",
@@ -447,6 +446,14 @@ const MORE_PAGES: Array<MoreMenuItem & { page: AppPage }> = [
     Icon: PAGE_ICONS.previews,
     labelKey: "rail.more.previews",
     hintKey: "rail.more.previewsHint",
+  },
+  // The studio apps (studio/) sit beside Donut, not among its own features.
+  {
+    id: "studio",
+    page: "studio",
+    Icon: PAGE_ICONS.studio,
+    labelKey: "rail.more.studio",
+    hintKey: "rail.more.studioHint",
   },
   {
     id: "trash",

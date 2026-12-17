@@ -2626,7 +2626,15 @@ test("soft table and creation surfaces stay quiet and readable in every theme", 
 });
 test("the Studio page explains how to start the studio apps, then shows SMUSE inside Donut", async () => {
   await withApp("ui-studio", async (app) => {
-    await app.clickSelector('[aria-label="Studio"]');
+    // An extra beside Donut: in the More menu, not among the rail's features.
+    assert.equal(
+      await app.execute(
+        `return Boolean(document.querySelector('nav [aria-label="${en.pageTitle.studio}"]'));`,
+      ),
+      false,
+    );
+    await app.clickSelector(`[aria-label="${en.rail.more.label}"]`);
+    await app.clickText(en.rail.more.studio, { roles: ["menuitem"] });
     await app.waitFor(
       () =>
         app.execute(

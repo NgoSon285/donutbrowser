@@ -3035,7 +3035,9 @@
       "feedback": "Envoyer un avis",
       "feedbackHint": "Signaler un bug ou partager une idée",
       "previews": "Aperçus en direct",
-      "previewsHint": "Tous les profils lancés d'un coup d'œil"
+      "previewsHint": "Tous les profils lancés d'un coup d'œil",
+      "studio": "Studio",
+      "studioHint": "Applis SMUSE et SUpload"
     },
     "network": "Réseau",
     "integrations": "Intégrations",
@@ -3043,8 +3045,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot : en cours d'exécution",
     "agent": "Agent",
-    "agentWaiting": "Agent, demandes en attente : {{count}}",
-    "studio": "Studio"
+    "agentWaiting": "Agent, demandes en attente : {{count}}"
   },
   "pageTitle": {
     "proxies": "Réseau",

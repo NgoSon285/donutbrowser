@@ -3015,7 +3015,9 @@
       "feedback": "发送反馈",
       "feedbackHint": "报告问题或分享想法",
       "previews": "实时预览",
-      "previewsHint": "一览所有运行中的配置文件"
+      "previewsHint": "一览所有运行中的配置文件",
+      "studio": "工作室",
+      "studioHint": "SMUSE 和 SUpload 应用"
     },
     "network": "网络",
     "integrations": "集成",
@@ -3023,8 +3025,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot：正在运行",
     "agent": "智能体",
-    "agentWaiting": "智能体，等待处理的请求：{{count}}",
-    "studio": "工作室"
+    "agentWaiting": "智能体，等待处理的请求：{{count}}"
   },
   "pageTitle": {
     "proxies": "网络",

@@ -1,6 +1,10 @@
 # Studio: smuse + SUpload trong repo Donut
 
-Hai app chạy cạnh Donut Browser, chung một repo:
+Hai app **phụ** chạy cạnh Donut Browser, chung một repo. Donut là app chính: nó không phụ thuộc vào thư mục này
+(xoá `studio/` thì Donut vẫn cài và chạy bình thường), và SMUSE/SUpload lỗi hay tắt cũng không làm Donut dừng.
+Trong Donut, Studio nằm trong menu **⋯ (More)**, không chen vào các chức năng chính trên thanh bên.
+
+Hai app:
 
 | Thư mục | App | Làm gì |
 |---|---|---|
@@ -20,7 +24,7 @@ Cần: Node.js 22 + pnpm, Rust + [các thư viện Tauri](https://v2.tauri.app/s
 
 ```bash
 pnpm install     # Donut + smuse (npm ci, build giao diện) + SUpload (.venv, pip) trong một lệnh
-pnpm start       # SUpload, SMUSE và Donut (tauri dev) cùng lúc; đóng Donut hoặc Ctrl+C là tắt hết
+pnpm start       # Donut (tauri dev), kèm SUpload và SMUSE chạy bên cạnh; đóng Donut hoặc Ctrl+C là tắt hết
 ```
 
 `pnpm install` không bao giờ hỏng vì phần studio: thiếu Python hay lỗi mạng thì chỉ in ra việc cần làm
@@ -29,7 +33,7 @@ phần cài đặt trước khi chạy (gần như tức thì khi không có gì
 
 Lệnh lẻ khi cần: `pnpm studio` chỉ chạy SMUSE + SUpload (không mở Donut), `pnpm studio:install` chỉ cài phần studio.
 
-Trong Donut, trang **Studio** (thanh bên trái) hiện SMUSE và SUpload ngay trong cửa sổ Donut. Donut mở chúng với
+Trang **Studio** (⋯ → Studio) hiện SMUSE và SUpload ngay trong cửa sổ Donut. Donut mở chúng với
 `?embed=donut&theme=dark|light` và gửi `{source: "donut", type: "theme", mode}` khi đổi giao diện; khi nhúng, hai app
 ẩn logo và nút đổi giao diện, theo giao diện sáng/tối của Donut (`web/src/lib/embed.ts`, `frontend/src/lib/embed.js`).
 Mở thẳng trong trình duyệt thì vẫn như cũ.

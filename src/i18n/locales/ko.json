@@ -3015,7 +3015,9 @@
       "feedback": "피드백 보내기",
       "feedbackHint": "버그 신고 또는 아이디어 공유",
       "previews": "실시간 미리보기",
-      "previewsHint": "실행 중인 모든 프로필을 한눈에"
+      "previewsHint": "실행 중인 모든 프로필을 한눈에",
+      "studio": "스튜디오",
+      "studioHint": "SMUSE 및 SUpload 앱"
     },
     "network": "네트워크",
     "integrations": "통합",
@@ -3023,8 +3025,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: 실행 중",
     "agent": "에이전트",
-    "agentWaiting": "에이전트, 기다리는 요청: {{count}}",
-    "studio": "스튜디오"
+    "agentWaiting": "에이전트, 기다리는 요청: {{count}}"
   },
   "pageTitle": {
     "proxies": "네트워크",

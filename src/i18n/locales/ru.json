@@ -3055,7 +3055,9 @@
       "feedback": "Отправить отзыв",
       "feedbackHint": "Сообщить об ошибке или предложить идею",
       "previews": "Живой просмотр",
-      "previewsHint": "Все запущенные профили сразу"
+      "previewsHint": "Все запущенные профили сразу",
+      "studio": "Студия",
+      "studioHint": "SMUSE и SUpload"
     },
     "network": "Сеть",
     "integrations": "Интеграции",
@@ -3063,8 +3065,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: сейчас работает",
     "agent": "Агент",
-    "agentWaiting": "Агент, ожидающих запросов: {{count}}",
-    "studio": "Студия"
+    "agentWaiting": "Агент, ожидающих запросов: {{count}}"
   },
   "pageTitle": {
     "proxies": "Сеть",

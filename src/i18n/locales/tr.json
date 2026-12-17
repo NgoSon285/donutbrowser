@@ -3015,7 +3015,9 @@
       "feedback": "Geri bildirim gönder",
       "feedbackHint": "Hata bildirin veya fikir paylaşın",
       "previews": "Canlı önizlemeler",
-      "previewsHint": "Çalışan tüm profiller tek bakışta"
+      "previewsHint": "Çalışan tüm profiller tek bakışta",
+      "studio": "Stüdyo",
+      "studioHint": "SMUSE ve SUpload"
     },
     "network": "Ağ",
     "integrations": "Entegrasyonlar",
@@ -3023,8 +3025,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: şu anda çalışıyor",
     "agent": "Ajan",
-    "agentWaiting": "Ajan, bekleyen istekler: {{count}}",
-    "studio": "Stüdyo"
+    "agentWaiting": "Ajan, bekleyen istekler: {{count}}"
   },
   "pageTitle": {
     "proxies": "Ağ",

@@ -3015,7 +3015,9 @@
       "feedback": "Gửi phản hồi",
       "feedbackHint": "Báo lỗi hoặc chia sẻ ý tưởng",
       "previews": "Xem trước trực tiếp",
-      "previewsHint": "Mọi profile đang chạy trong một màn hình"
+      "previewsHint": "Mọi profile đang chạy trong một màn hình",
+      "studio": "Studio",
+      "studioHint": "Ứng dụng SMUSE và SUpload"
     },
     "network": "Mạng",
     "integrations": "Tích hợp",
@@ -3023,8 +3025,7 @@
     "cookieBot": "Cookie Bot",
     "cookieBotRunning": "Cookie Bot: đang chạy",
     "agent": "Tác nhân",
-    "agentWaiting": "Tác nhân, yêu cầu đang chờ: {{count}}",
-    "studio": "Studio"
+    "agentWaiting": "Tác nhân, yêu cầu đang chờ: {{count}}"
   },
   "pageTitle": {
     "proxies": "Mạng",
