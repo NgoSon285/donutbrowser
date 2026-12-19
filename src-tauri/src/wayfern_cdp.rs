@@ -694,10 +694,15 @@ impl WayfernSession {
           Err(_) => continue,
         };
 
-      let message: Value = serde_json::from_str(&text).unwrap_or_default();
+      let message: Value = crate::cdp_target::parse_frame(&text).unwrap_or_default();
       if message.get("id") == Some(&Value::from(id)) {
         if let Some(error) = message.get("error") {
-          return Err(self.socket.connection.reply_error(error).into());
+          if !crate::navigation_watch::is_navigation_error(error) {
+            return Err(self.socket.connection.reply_error(error).into());
+          }
+          reply = Some(serde_json::json!({ "navigatedAway": true }));
+          watch.on_navigated_away(tokio::time::Instant::now());
+          continue;
         }
         reply = Some(
           message
@@ -749,7 +754,7 @@ impl WayfernSession {
         }
         Err(_) => return Ok(None),
       };
-      let message: Value = serde_json::from_str(&text).unwrap_or_default();
+      let message: Value = crate::cdp_target::parse_frame(&text).unwrap_or_default();
       let Some(method) = message.get("method").and_then(Value::as_str) else {
         continue;
       };
@@ -1437,6 +1442,11 @@ pub(crate) mod test_support {
     KeysRefused,
     /// The field never takes the focus.
     FieldUnfocusable,
+    /// The page navigates away once the keys are typed: the field's context
+    /// is gone when it is read back.
+    PageLeavesAfterKeys,
+    /// The page navigates away between finding the field and focusing it.
+    PageLeavesBeforeKeys,
     /// The node has no box: the page aims at nothing and the DOM has no quads.
     HiddenControl,
     /// The node is in a frame: the page leaves its position to the DOM.
@@ -1687,6 +1697,14 @@ pub(crate) mod test_support {
               "DOM.resolveNode" => ok(serde_json::json!({
                 "object": { "type": "object", "objectId": "obj-7" }
               })),
+              "Runtime.callFunctionOn"
+                if (behaviour == Fake::PageLeavesAfterKeys
+                  && params["arguments"][0]["value"] == "read")
+                  || (behaviour == Fake::PageLeavesBeforeKeys
+                    && params["arguments"][0]["value"] == "focus") =>
+              {
+                error("Cannot find context with specified id")
+              }
               "Runtime.callFunctionOn" if params["arguments"][0]["value"] == "field" => {
                 ok(serde_json::json!({
                   "result": { "type": "object", "subtype": "node", "objectId": "field-7" }

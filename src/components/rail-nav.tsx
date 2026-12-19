@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuBot,
@@ -22,11 +22,12 @@ import {
   LuWifi,
 } from "react-icons/lu";
 import { useMotionAllowed } from "@/hooks/use-motion-allowed";
+import type { AttentionState } from "@/lib/app-attention";
 import { type CoachAnchorId, tipAnchor } from "@/lib/coach-mark";
-import { launchDonutClone } from "@/lib/donut-physics";
-import { MOTION_EASE_OUT, MOTION_SPRING_POSITION } from "@/lib/motion";
+import { MOTION_SPRING_POSITION } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { Logo } from "./icons/logo";
+import { StatusDot, WaitingBadge } from "./rail-badges";
+import { RailLogo } from "./rail-logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,176 +54,95 @@ export type AppPage =
   | "previews"
   | "trash";
 
-const CLICK_THRESHOLD = 5;
-const CLICK_WINDOW_MS = 2000;
-const LOGO_HIDDEN_KEY = "donut-logo-hidden";
+/** The Settings gear as a fidget spinner. */
+const FIDGET = {
+  /** A press held this long starts the spin. */
+  holdMs: 450,
+  /** Degrees per second, gained each second while held. */
+  accel: 2600,
+  top: 1800,
+  /** Per second, once let go. */
+  friction: 1.1,
+  /** The gear has six teeth: it comes to rest on one. */
+  tooth: 60,
+};
 
-function useLogoEasterEgg({
-  currentPage,
-  onNavigate,
-}: {
-  currentPage: AppPage;
-  onNavigate: (page: AppPage) => void;
-}) {
+/**
+ * Hold the Settings gear and it spins up; let go and it coasts down and
+ * clicks onto a tooth. Decorative: the press is still a click, so it opens
+ * Settings as always.
+ */
+function useFidgetGear() {
   const reduceMotion = useReducedMotion();
-  const playfulMotion = useMotionAllowed();
-  const clickTimestamps = useRef<number[]>([]);
-  const [isPressed, setIsPressed] = useState(false);
-  const [wobbleKey, setWobbleKey] = useState(0);
-  /** Wiggles earned by the cheat code, which arrives by keyboard by nature. */
-  const [cheerKey, setCheerKey] = useState(0);
-  const [isFalling, setIsFalling] = useState(false);
-  /**
-   * Click count toward the bounce trigger while the user is on the profiles
-   * page. Capped at 4: each click here grows the logo by 25%, so step 4 has
-   * doubled the original size. Click 5 fires `triggerFall` and resets.
-   */
-  const [growStep, setGrowStep] = useState(0);
-  const resetTimeoutRef = useRef<number | null>(null);
-  const [isHidden, setIsHidden] = useState(() => {
-    try {
-      return sessionStorage.getItem(LOGO_HIDDEN_KEY) === "1";
-    } catch {
-      return false;
-    }
+  const gearRef = useRef<HTMLSpanElement>(null);
+  const spin = useRef({
+    angle: 0,
+    speed: 0,
+    held: false,
+    heldAt: 0,
+    last: 0,
+    frame: 0,
+    running: false,
   });
-  const logoRef = useRef<HTMLButtonElement>(null);
-  const cancelFallRef = useRef<(() => void) | null>(null);
 
-  const triggerFall = useCallback(() => {
-    const el = logoRef.current;
-    if (!el || isFalling) return;
-    setIsFalling(true);
-
-    cancelFallRef.current = launchDonutClone(el, {
-      onExit: () => {
-        try {
-          sessionStorage.setItem(LOGO_HIDDEN_KEY, "1");
-        } catch {
-          // ignore — sessionStorage unavailable in some Tauri WebViews
-        }
-        setIsHidden(true);
-        setIsFalling(false);
-      },
-    });
-  }, [isFalling]);
-
-  useEffect(() => {
-    return () => {
-      cancelFallRef.current?.();
-    };
+  const tick = useCallback((now: number) => {
+    const s = spin.current;
+    const dt = Math.min(0.04, (now - s.last) / 1000);
+    s.last = now;
+    if (s.held) {
+      if (now - s.heldAt > FIDGET.holdMs) {
+        s.speed = Math.min(FIDGET.top, s.speed + FIDGET.accel * dt);
+      }
+    } else {
+      s.speed *= Math.exp(-FIDGET.friction * dt);
+    }
+    if (!s.held && s.speed < 90) {
+      s.speed = 0;
+      const tooth = Math.ceil(s.angle / FIDGET.tooth - 0.001) * FIDGET.tooth;
+      s.angle += (tooth - s.angle) * (1 - Math.exp(-14 * dt));
+      if (tooth - s.angle < 0.2) {
+        // Six teeth: a whole number of teeth looks the same as none.
+        s.angle = 0;
+        s.running = false;
+        if (gearRef.current) gearRef.current.style.transform = "";
+        return;
+      }
+    } else {
+      s.angle += s.speed * dt;
+    }
+    if (gearRef.current) {
+      gearRef.current.style.transform = `rotate(${(s.angle % 360).toFixed(2)}deg)`;
+    }
+    s.frame = requestAnimationFrame(tick);
   }, []);
 
-  const handleClick = useCallback(() => {
-    if (isFalling || isHidden) return;
-
-    // First behaviour: any click from elsewhere in the app just routes the
-    // user back to the profiles list. Growing the donut requires the user
-    // to already be home — that keeps the easter egg from accidentally
-    // firing during normal navigation.
-    if (currentPage !== "profiles") {
-      onNavigate("profiles");
-      clickTimestamps.current = [];
-      setGrowStep(0);
-      if (resetTimeoutRef.current !== null) {
-        window.clearTimeout(resetTimeoutRef.current);
-        resetTimeoutRef.current = null;
-      }
-      return;
-    }
-
-    if (!playfulMotion) return;
-
-    const now = Date.now();
-    clickTimestamps.current = clickTimestamps.current.filter(
-      (t) => now - t < CLICK_WINDOW_MS,
-    );
-    clickTimestamps.current.push(now);
-
-    if (clickTimestamps.current.length >= CLICK_THRESHOLD) {
-      clickTimestamps.current = [];
-      setGrowStep(0);
-      if (resetTimeoutRef.current !== null) {
-        window.clearTimeout(resetTimeoutRef.current);
-        resetTimeoutRef.current = null;
-      }
-      triggerFall();
-    } else {
-      setGrowStep(
-        Math.min(clickTimestamps.current.length, CLICK_THRESHOLD - 1),
-      );
-      setWobbleKey((k) => k + 1);
-      if (resetTimeoutRef.current !== null) {
-        window.clearTimeout(resetTimeoutRef.current);
-      }
-      resetTimeoutRef.current = window.setTimeout(() => {
-        clickTimestamps.current = [];
-        setGrowStep(0);
-        resetTimeoutRef.current = null;
-      }, CLICK_WINDOW_MS);
-    }
-  }, [
-    currentPage,
-    isFalling,
-    isHidden,
-    onNavigate,
-    triggerFall,
-    playfulMotion,
-  ]);
-
-  // Leaving the profiles page mid-streak cancels growth so we never end up
-  // with an outsized logo when the user returns later.
-  useEffect(() => {
-    if (currentPage !== "profiles" || !playfulMotion) {
-      clickTimestamps.current = [];
-      setGrowStep(0);
-      if (resetTimeoutRef.current !== null) {
-        window.clearTimeout(resetTimeoutRef.current);
-        resetTimeoutRef.current = null;
-      }
-    }
-  }, [currentPage, playfulMotion]);
-
-  // The cheat code (see useKonamiCode) is received with the same wiggle a
-  // click earns, so the donut visibly takes the credit. It is typed, so the
-  // pointer-only gate on click wiggles cannot apply; only reduced motion does.
-  useEffect(() => {
-    if (reduceMotion) return;
-    const onCheatCode = () => setCheerKey((k) => k + 1);
-    window.addEventListener("donut-cheat-code", onCheatCode);
-    return () => {
-      window.removeEventListener("donut-cheat-code", onCheatCode);
-    };
-  }, [reduceMotion]);
+  const press = (event: React.PointerEvent) => {
+    if (event.button !== 0 || reduceMotion) return;
+    const s = spin.current;
+    s.held = true;
+    s.heldAt = performance.now();
+    if (s.running) return;
+    s.running = true;
+    s.last = s.heldAt;
+    s.frame = requestAnimationFrame(tick);
+  };
+  const release = () => {
+    spin.current.held = false;
+  };
 
   useEffect(() => {
-    if (!reduceMotion) return;
-    cancelFallRef.current?.();
-    cancelFallRef.current = null;
-    setIsFalling(false);
-    setIsPressed(false);
-    if (logoRef.current) logoRef.current.style.visibility = "";
-  }, [reduceMotion]);
-
-  useEffect(() => {
-    return () => {
-      if (resetTimeoutRef.current !== null) {
-        window.clearTimeout(resetTimeoutRef.current);
-      }
-    };
+    const s = spin.current;
+    return () => cancelAnimationFrame(s.frame);
   }, []);
 
   return {
-    logoRef,
-    isPressed,
-    setIsPressed,
-    wobbleKey,
-    cheerKey,
-    isFalling,
-    isHidden,
-    growStep,
-    handleClick,
-    playfulMotion,
+    gearRef,
+    handlers: {
+      onPointerDown: press,
+      onPointerUp: release,
+      onPointerLeave: release,
+      onPointerCancel: release,
+    },
   };
 }
 
@@ -289,9 +209,10 @@ interface RailNavProps {
   cookieBotRunning?: boolean;
   /** Open agent questions and help requests waiting for the person. */
   agentRequests?: number;
+  /** What needs the person, on the logo. */
+  attention: AttentionState;
+  onOpenAttention: () => void;
 }
-
-const BADGE_SPRING = { type: "spring" as const, stiffness: 600, damping: 26 };
 
 // Under 460 px of height (the minimum window is 400) the rail packs tighter,
 // so every item stays on screen.
@@ -317,77 +238,6 @@ function ActivePill() {
     >
       <span className="absolute inset-y-1.5 left-[-7px] w-[2px] rounded-full bg-foreground" />
     </motion.span>
-  );
-}
-
-/**
- * Pings a badge twice when `signal` changes to a new truthy value: a run
- * that starts, a request that arrives. Decorative.
- */
-function usePing(signal: number): number {
-  const animate = useMotionAllowed();
-  const previous = useRef(signal);
-  const [ping, setPing] = useState(0);
-  useEffect(() => {
-    if (signal > previous.current && animate) setPing((n) => n + 1);
-    previous.current = signal;
-  }, [signal, animate]);
-  return ping;
-}
-
-function Ping({ id, className }: { id: number; className: string }) {
-  const [done, setDone] = useState<number | null>(null);
-  if (id === 0 || done === id) return null;
-  return (
-    <motion.span
-      key={id}
-      aria-hidden="true"
-      className={cn("pointer-events-none absolute rounded-full", className)}
-      initial={{ scale: 1, opacity: 0.7 }}
-      animate={{ scale: 2.6, opacity: 0 }}
-      transition={{ duration: 0.8, ease: MOTION_EASE_OUT, repeat: 1 }}
-      onAnimationComplete={() => setDone(id)}
-    />
-  );
-}
-
-function RunningDot({ running }: { running: boolean }) {
-  const animate = useMotionAllowed();
-  const ping = usePing(running ? 1 : 0);
-  if (!running) return null;
-  return (
-    <>
-      <Ping id={ping} className="top-1 right-1 size-1.5 bg-success" />
-      <motion.span
-        aria-hidden="true"
-        className="absolute top-1 right-1 size-1.5 rounded-full bg-success"
-        initial={animate ? { scale: 0 } : false}
-        animate={{ scale: 1 }}
-        transition={animate ? BADGE_SPRING : { duration: 0 }}
-      />
-    </>
-  );
-}
-
-function WaitingBadge({ count }: { count: number }) {
-  const animate = useMotionAllowed();
-  const ping = usePing(count);
-  if (count <= 0) return null;
-  return (
-    <>
-      <Ping id={ping} className="-top-1 -right-1 size-4 bg-warning" />
-      <motion.span
-        aria-hidden="true"
-        data-testid="agent-rail-badge"
-        className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-warning px-1 text-[11px] leading-none font-semibold tabular-nums text-warning-foreground"
-        // The count is the content, so it starts half grown, never unseen.
-        initial={animate ? { scale: 0.5 } : false}
-        animate={{ scale: 1 }}
-        transition={animate ? BADGE_SPRING : { duration: 0 }}
-      >
-        {count > 9 ? "9+" : count}
-      </motion.span>
-    </>
   );
 }
 
@@ -475,21 +325,11 @@ export function RailNav({
   onOpenFeedback,
   cookieBotRunning = false,
   agentRequests = 0,
+  attention,
+  onOpenAttention,
 }: RailNavProps) {
   const { t } = useTranslation();
-  const {
-    logoRef,
-    isPressed,
-    setIsPressed,
-    wobbleKey,
-    cheerKey,
-    isFalling,
-    isHidden,
-    growStep,
-    handleClick,
-    playfulMotion,
-  } = useLogoEasterEgg({ currentPage, onNavigate });
-
+  const fidget = useFidgetGear();
   const moreActions: Array<MoreMenuItem & { run: () => void }> = [
     ...MORE_PAGES.map((item) => ({
       ...item,
@@ -522,59 +362,19 @@ export function RailNav({
 
   return (
     <nav className="relative flex w-10 shrink-0 flex-col items-center gap-1 border-r border-border bg-background py-2 [@media(max-height:460px)]:gap-0.5 [@media(max-height:460px)]:py-1">
-      {!isHidden ? (
-        <button
-          ref={logoRef}
-          type="button"
-          aria-label={t("header.donutLogo")}
-          className={cn(
-            "grid size-7 shrink-0 cursor-pointer place-items-center rounded-md bg-transparent text-foreground select-none [@media(max-height:460px)]:size-6",
-            FOCUS_RING,
-          )}
-          onClick={handleClick}
-          onPointerDown={() => {
-            setIsPressed(true);
-          }}
-          onPointerUp={() => {
-            setIsPressed(false);
-          }}
-          onPointerLeave={() => {
-            setIsPressed(false);
-          }}
-        >
-          {/* Inner wrapper survives clicks (no `key`) so the scale change
-              animates smoothly across the wiggle layer's remounts. */}
-          <span
-            style={{
-              transform: !playfulMotion
-                ? "none"
-                : isPressed
-                  ? `scale(${(1 + growStep * 0.25) * 0.9})`
-                  : `scale(${1 + growStep * 0.25})`,
-            }}
-            className="inline-grid place-items-center transition-transform duration-300 ease-out motion-reduce:transition-none"
-          >
-            <span
-              key={`${wobbleKey}:${cheerKey}`}
-              className={cn(
-                "inline-grid place-items-center",
-                !isFalling &&
-                  !isPressed &&
-                  ((playfulMotion && wobbleKey > 0) || cheerKey > 0) &&
-                  "animate-[wiggle_0.3s_ease-in-out]",
-              )}
-            >
-              <Logo className="size-5 will-change-transform" />
-            </span>
-          </span>
-        </button>
-      ) : (
-        <div className="size-7 shrink-0 [@media(max-height:460px)]:size-6" />
-      )}
+      <RailLogo
+        currentPage={currentPage}
+        onNavigate={onNavigate}
+        attention={attention}
+        onOpenAttention={onOpenAttention}
+      />
 
       <div className="my-1 h-px w-5 shrink-0 bg-border [@media(max-height:460px)]:my-0.5" />
 
-      <div className="flex min-h-0 w-full scrollbar-none flex-col items-center gap-1 overflow-y-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [@media(max-height:460px)]:gap-0.5">
+      <div
+        data-rail-scroll
+        className="flex min-h-0 w-full scrollbar-none flex-col items-center gap-1 overflow-y-auto [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [@media(max-height:460px)]:gap-0.5"
+      >
         {TOP_ITEMS.map(({ page, labelKey, anchor }) => {
           const Icon = PAGE_ICONS[page];
           const active =
@@ -593,6 +393,7 @@ export function RailNav({
                 <button
                   type="button"
                   {...tipAnchor(anchor, "right")}
+                  data-rail-bumper
                   onClick={() => {
                     onNavigate(page);
                   }}
@@ -608,9 +409,11 @@ export function RailNav({
                   {active && <ActivePill />}
                   <Icon className="relative size-3.5" />
                   {page === "cookieBot" && (
-                    <RunningDot running={cookieBotRunning} />
+                    <StatusDot shown={cookieBotRunning} tone="success" />
                   )}
-                  {page === "agent" && <WaitingBadge count={waiting} />}
+                  {page === "agent" && (
+                    <WaitingBadge count={waiting} testId="agent-rail-badge" />
+                  )}
                 </button>
               </TooltipTrigger>
               <TooltipContent side="right">{label}</TooltipContent>
@@ -628,6 +431,7 @@ export function RailNav({
               <button
                 type="button"
                 {...tipAnchor("rail-more", "right")}
+                data-rail-bumper
                 aria-label={t("rail.more.label")}
                 className={cn(
                   RAIL_BUTTON,
@@ -675,6 +479,8 @@ export function RailNav({
           <button
             type="button"
             {...tipAnchor("rail-settings", "right")}
+            {...fidget.handlers}
+            data-rail-bumper
             onClick={() => {
               onNavigate("settings");
             }}
@@ -688,7 +494,12 @@ export function RailNav({
             )}
           >
             {currentPage === "settings" && <ActivePill />}
-            <LuSettings className="relative size-3.5" />
+            <span
+              ref={fidget.gearRef}
+              className="relative inline-grid place-items-center"
+            >
+              <LuSettings className="size-3.5" />
+            </span>
           </button>
         </TooltipTrigger>
         <TooltipContent side="right">{t("rail.settings")}</TooltipContent>

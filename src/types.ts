@@ -24,7 +24,12 @@ export interface BrowserProfile {
   wayfern_config?: WayfernConfig; // Wayfern configuration
   group_id?: string; // Reference to profile group
   tags?: string[];
-  note?: string; // User note
+  /** Markdown subset: bold, italic, links, line breaks, bullet lists. */
+  note?: string;
+  /** One of `NOTE_ICONS` in `lib/note-format.ts`. */
+  note_icon?: string | null;
+  /** One of `NOTE_COLORS` in `lib/note-format.ts`. */
+  note_color?: string | null;
   window_color?: string; // Per-profile window frame color "#RRGGBB"; auto-derived from the id when unset
   sync_mode?: SyncMode;
   encryption_salt?: string;
@@ -33,6 +38,8 @@ export interface BrowserProfile {
   ephemeral?: boolean;
   temporary?: boolean; // Created for one automation run; deleted when its browser stops
   clear_on_close?: boolean;
+  /** Downloads save without asking, in `folder` or Donut's own folder. */
+  save_downloads?: { folder?: string } | null;
   extension_group_id?: string;
   proxy_bypass_rules?: string[];
   created_by_id?: string;

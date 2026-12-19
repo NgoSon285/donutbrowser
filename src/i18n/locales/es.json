@@ -286,7 +286,9 @@
       "reopenRunning": "Reabrir los perfiles en ejecución al iniciar",
       "reopenRunningDescription": "Los perfiles que estaban en ejecución cuando se cerró Donut se vuelven a iniciar cuando se abre.",
       "notifications": "Notificaciones del sistema",
-      "notificationsDescription": "Mientras Donut está en segundo plano, tu sistema operativo te avisa de eventos como un inicio fallido o una pregunta de un agente."
+      "notificationsDescription": "Mientras Donut está en segundo plano, tu sistema operativo te avisa de eventos como un inicio fallido o una pregunta de un agente.",
+      "iconBadges": "Insignias en el icono de la app",
+      "iconBadgesDescription": "El icono del Dock, de la barra de tareas o del lanzador muestra preguntas de agentes, una sincronización detenida y el progreso de las descargas."
     },
     "launches": {
       "title": "Inicios",
@@ -347,7 +349,9 @@
       "created": "Fecha de creación",
       "launched": "Fecha del último inicio",
       "state": "Estado del perfil",
-      "country": "País del proxy"
+      "country": "País del proxy",
+      "noteicon": "Icono de la nota",
+      "notecolor": "Color de la nota"
     },
     "operators": {
       "negate": "Excluye lo que coincide",
@@ -1930,6 +1934,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Definitivo",
+    "analytics": "Solo analítica",
     "settingsDescription": "Las listas de bloqueo DNS bloquean anuncios, rastreadores y dominios de malware a nivel de proxy. Las listas se actualizan automáticamente cada 12 horas.",
     "refreshAll": "Actualizar todas las listas",
     "refreshFailed": "Error al actualizar las listas de bloqueo DNS",
@@ -2028,7 +2033,9 @@
     "apply_other": "Aplicar a {{count}} perfiles",
     "applied_one": "{{count}} perfil cambiado",
     "applied_many": "{{count}} perfiles cambiados",
-    "applied_other": "{{count}} perfiles cambiados"
+    "applied_other": "{{count}} perfiles cambiados",
+    "noteIcon": "Icono de la nota",
+    "noteColor": "Color de la nota"
   },
   "templates": {
     "label": "Plantilla",
@@ -2661,6 +2668,7 @@
     "archiveExtractionFailed": "No se pudo extraer el archivo: {{detail}}",
     "unsupportedArchiveFormat": "Formato de archivo no compatible. Solo se admiten archivos ZIP.",
     "clearOnCloseUnavailable": "El borrado al cerrar no está disponible para perfiles efímeros o protegidos con contraseña.",
+    "downloadFolderInvalid": "Elige una ruta de carpeta completa.",
     "proxyAndVpnMutuallyExclusive": "Un perfil puede usar un proxy o una VPN, pero no ambos.",
     "invalidDnsRulesJson": "El archivo seleccionado no es un JSON de reglas DNS válido.",
     "unsupportedDnsRulesFormat": "Formato de reglas no compatible: {{format}}",
@@ -3012,7 +3020,9 @@
     "agentHookNotFound": "Esta rutina no tiene webhook.",
     "agentHookBusy": "Demasiadas llamadas de webhook esperan a esta rutina.",
     "agentRoutineDisabled": "La rutina está desactivada.",
-    "agentActionCap": "Se alcanzó el límite diario de acciones."
+    "agentActionCap": "Se alcanzó el límite diario de acciones.",
+    "noteIconInvalid": "Este icono de nota no está disponible.",
+    "noteColorInvalid": "Este color de nota no está disponible."
   },
   "rail": {
     "profiles": "Perfiles",
@@ -3413,6 +3423,14 @@
   "clearOnClose": {
     "label": "Borrar datos al cerrar",
     "description": "Elimina cookies, historial y caché al cerrar el navegador. Las extensiones y los marcadores se conservan."
+  },
+  "saveDownloads": {
+    "label": "Guardar descargas sin preguntar",
+    "description": "Los archivos se descargan sin diálogo de guardado.",
+    "into": "Los archivos van a {{folder}} sin diálogo de guardado.",
+    "donutFolder": "La carpeta de descargas de Donut",
+    "chooseFolder": "Elegir carpeta",
+    "useDonutFolder": "Usar la carpeta de Donut"
   },
   "consistencyWarning": {
     "timezoneDetail": "El nodo de salida está en {{exit}}, pero la huella digital indica {{fingerprint}}.",
@@ -3910,6 +3928,14 @@
     "konami": {
       "title": "Código secreto aceptado",
       "description": "30 donuts extra añadidos. Son decorativos."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "Nuevo récord: {{count}}",
+      "jackpot": "¡Premio gordo!"
+    },
+    "barrelRoll": {
+      "label": "Haz un tonel"
     }
   },
   "trash": {
@@ -5542,6 +5568,60 @@
       "stoppedLateKept": "{{name}} ya estaba creado y no se pudo eliminar",
       "downloadFailed": "La descarga de Wayfern se detuvo, así que {{name}} no se creó"
     }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Formato",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "link": "Enlace",
+      "list": "Lista con viñetas"
+    },
+    "style": "Icono y color",
+    "icon": "Icono",
+    "color": "Color",
+    "noIcon": "Sin icono",
+    "noColor": "Sin color",
+    "hint": "Intro guarda. Mayús+Intro añade una línea.",
+    "icons": {
+      "star": "Estrella",
+      "flag": "Bandera",
+      "alert": "Aviso",
+      "check": "Hecho",
+      "clock": "Reloj",
+      "dollar": "Dinero",
+      "lock": "Candado",
+      "user": "Persona",
+      "bug": "Error",
+      "heart": "Corazón",
+      "fire": "Fuego",
+      "pin": "Chincheta",
+      "bookmark": "Marcador",
+      "key": "Llave",
+      "mail": "Correo",
+      "phone": "Teléfono",
+      "cart": "Carrito",
+      "ban": "Bloqueado",
+      "zap": "Rayo",
+      "info": "Información"
+    },
+    "colors": {
+      "primary": "Acento",
+      "success": "Éxito",
+      "warning": "Aviso",
+      "destructive": "Peligro",
+      "chart-1": "Color 1",
+      "chart-2": "Color 2",
+      "chart-3": "Color 3",
+      "chart-4": "Color 4",
+      "chart-5": "Color 5"
+    }
+  },
+  "appAttention": {
+    "waiting": "Esperando tu respuesta: {{count}}",
+    "syncStopped": "Sincronización detenida",
+    "browserQuit": "Un navegador se cerró poco después de iniciarse",
+    "logoLabel": "Logotipo de Donut Browser: {{what}}"
   },
   "studio": {
     "reload": "Recargar",

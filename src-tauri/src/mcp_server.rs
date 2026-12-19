@@ -308,6 +308,14 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "export_profile_storage_state"
     | "pick_element" => READS,
     "get_dialog" => READS_PAGE,
+    "transfer_in" | "transfer_out" | "save_screenshot" | "secret_from_page" => ADDS,
+    "evaluate_result" | "get_exit_info" | "get_scratch_browser" => READS,
+    "open_scratch_browser" | "fetch_page" => BROWSES,
+    "close_scratch_browser" => STOPS,
+    "evaluate_start" => ACTS_ON_PAGE,
+    "evaluate_cancel" => STOPS,
+    "download_fetch" | "forget_secret" => CHANGES,
+    "secret_to_page" => ACTS_ON_PAGE,
     "screenshot"
     | "get_page_content"
     | "get_page_info"
@@ -391,6 +399,124 @@ fn tool_hints(name: &str) -> Option<ToolHints> {
     | "disconnect_vpn" => STOPS,
     _ => return None,
   })
+}
+
+/// Tools that act on one page. Each takes an optional `tab_id` and answers
+/// the `tab_id` it acted on; see [`crate::mcp_tab_scope`].
+const PAGE_TOOLS: &[&str] = &[
+  "navigate",
+  "run_actions",
+  "scroll",
+  "press_key",
+  "go_back",
+  "wait_for",
+  "screenshot",
+  "save_screenshot",
+  "evaluate_javascript",
+  "evaluate_start",
+  "click_element",
+  "type_text",
+  "get_page_content",
+  "get_page_info",
+  "get_dialog",
+  "handle_dialog",
+  "get_interactive_elements",
+  "click_by_index",
+  "type_by_index",
+  "perceive_page",
+  "resolve_locator",
+  "click_locator",
+  "click_at",
+  "press_and_hold",
+  "type_locator",
+  "select_option",
+  "file_upload",
+  "extract_structured",
+  "pick_element",
+  "secret_from_page",
+  "secret_to_page",
+];
+
+const TAB_ID_DESCRIPTION: &str = "The tab to act on, as list_tabs and open_tab name it. Without it the session acts on the tab it acted on last in this profile; when that tab is closed the call fails with TAB_GONE instead of acting on another tab. The answer names the tab_id it acted on.";
+
+/// `tab_id` in a page tool's input schema.
+fn with_tab_argument(mut schema: serde_json::Value) -> serde_json::Value {
+  if let Some(properties) = schema
+    .get_mut("properties")
+    .and_then(serde_json::Value::as_object_mut)
+  {
+    properties.entry("tab_id").or_insert_with(
+      || serde_json::json!({ "type": "string", "description": TAB_ID_DESCRIPTION }),
+    );
+  }
+  schema
+}
+
+/// `tab_id` added to a tool's answer: to its structured content, and to its
+/// JSON text, or as a text part of its own.
+fn add_tab_id(result: &mut serde_json::Value, tab_id: &str) {
+  if let Some(structured) = result
+    .get_mut("structuredContent")
+    .and_then(serde_json::Value::as_object_mut)
+  {
+    structured.insert("tab_id".to_string(), serde_json::json!(tab_id));
+  }
+  let Some(content) = result
+    .get_mut("content")
+    .and_then(serde_json::Value::as_array_mut)
+  else {
+    return;
+  };
+  let first_json = content.iter_mut().find_map(|part| {
+    let text = part.get("text")?.as_str()?;
+    let object = serde_json::from_str::<serde_json::Value>(text)
+      .ok()
+      .filter(serde_json::Value::is_object)?;
+    Some((part, object))
+  });
+  match first_json {
+    Some((part, mut object)) => {
+      object["tab_id"] = serde_json::json!(tab_id);
+      part["text"] = serde_json::json!(object.to_string());
+    }
+    None => content.push(serde_json::json!({
+      "type": "text",
+      "text": serde_json::json!({ "tab_id": tab_id }).to_string(),
+    })),
+  }
+}
+
+fn redaction_failed() -> McpError {
+  McpError {
+    code: -32000,
+    message: crate::backend_error("REDACTION_FAILED"),
+    data: Some(serde_json::json!({ "code": "REDACTION_FAILED" })),
+  }
+}
+
+/// How often a remote launch with `wait` looks again.
+const REMOTE_WAIT_POLL: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The calling session acts on `tab_id` of the profile `arguments` name from
+/// now on.
+fn bind_session_tab(arguments: &serde_json::Value, tab_id: &str) {
+  if let (Some(session), Some(profile_id)) = (
+    crate::mcp_tab_scope::session(),
+    arguments.get("profile_id").and_then(|v| v.as_str()),
+  ) {
+    crate::mcp_tab_scope::set_session_tab(&session, profile_id, Some(tab_id));
+  }
+}
+
+/// Drops what a session held outside the engine: its tabs, secrets and
+/// transfers.
+fn forget_session_state(session_id: &str) {
+  agent_tools::session_ended(session_id);
+  McpServer::instance().scratch_session_ended(session_id);
+  crate::mcp_jobs::session_ended(session_id);
+  crate::mcp_tab_scope::session_ended(session_id);
+  crate::mcp_secrets::session_ended(session_id);
+  crate::mcp_transfer::session_ended(session_id);
 }
 
 /// `list_profiles` as a person reads it: "List profiles".
@@ -1124,6 +1250,33 @@ pub(crate) enum AgentError {
 }
 
 impl AgentError {
+  /// The page the call ran in is gone: it navigated or reloaded, and its
+  /// elements went with it.
+  fn page_left(&self) -> bool {
+    match self {
+      Self::Browser(message) | Self::BadRequest(message) => {
+        message.contains("Cannot find context with specified id")
+          || crate::navigation_watch::is_navigation_error(
+            &serde_json::json!({ "message": message }),
+          )
+      }
+      _ => false,
+    }
+  }
+
+  /// A step before the first key failed because the page left: nothing was
+  /// typed, and the element named is not on the page any more.
+  fn before_typing(self) -> Self {
+    if !self.page_left() {
+      return self;
+    }
+    Self::TypeNotApplied {
+      reason: "page_changed",
+      value: None,
+      message: "The page navigated or reloaded before the text was typed, so nothing was typed. Find the field on the page as it is now, then type again.".to_string(),
+    }
+  }
+
   /// A stable code an agent can branch on.
   pub(crate) fn code(&self) -> &'static str {
     match self {
@@ -1443,13 +1596,17 @@ pub(crate) struct AgentTyping {
   pub engine: Engine,
   #[serde(rename = "match")]
   pub matched: LocatorCandidate,
-  /// The field was read back and holds the text. False only for a field whose
-  /// value is not the typed text (a date or colour picker): a field that does
-  /// not hold the text is refused with `TYPE_NOT_APPLIED`.
+  /// The field was read back and holds the text. False for a field whose
+  /// value is not the typed text (a date or colour picker), and when the page
+  /// navigated: a field that does not hold the text is refused with
+  /// `TYPE_NOT_APPLIED`.
   pub verified: bool,
   /// How the text reached the field: `key_events` after the browser's own
   /// keyboard did not reach the page.
   pub typed_with: TypedWith,
+  /// The page navigated or reloaded once the keys were sent (a submit on
+  /// Enter, a field that submits itself), so the field was not read back.
+  pub navigated: bool,
 }
 
 /// The body of `pick_element`.
@@ -2839,6 +2996,9 @@ struct FieldTyping {
   typed_with: TypedWith,
   /// How long the key events of a fallback took to send.
   fallback_ms: Option<f64>,
+  /// The page navigated or reloaded once the keys were sent (a submit on
+  /// Enter, a field that submits itself), so the field could not be read back.
+  navigated: bool,
 }
 
 /// The start of the browser's error when the keys of an inscription did not
@@ -3000,8 +3160,12 @@ async fn type_into(
   clear: bool,
   method: TypingMethod,
 ) -> Result<FieldTyping, AgentError> {
-  let field = typing_field(session, element).await?;
-  let point = typing_point(session, &field, backend_node_id).await?;
+  let field = typing_field(session, element)
+    .await
+    .map_err(AgentError::before_typing)?;
+  let point = typing_point(session, &field, backend_node_id)
+    .await
+    .map_err(AgentError::before_typing)?;
   let (before, inscription) = if let TypingMethod::Vellum { typos, timeout } = method {
     let viewport = wayfern_cdp::layout_viewport(session).await?;
     let point = point.map(|p| clamp_to_viewport(p, viewport));
@@ -3020,7 +3184,9 @@ async fn type_into(
           vellum::glide(s, p, point.x, point.y, Some(point.width.min(point.height))).await?;
           vellum::strike(s, p, None, None).await?;
         }
-        let before = focus_and_prepare(s, &field, clear).await?;
+        let before = focus_and_prepare(s, &field, clear)
+          .await
+          .map_err(AgentError::before_typing)?;
         let inscription = match vellum::inscribe(s, p, &text, typos, timeout).await {
           Ok(inscription) => Some(inscription),
           // The browser says no key reached the page: typed below as key
@@ -3033,18 +3199,37 @@ async fn type_into(
     })
     .await?
   } else {
-    let focus: FieldFocus = typing_step(session, &field, "focus", true.into()).await?;
+    let focus: FieldFocus = typing_step(session, &field, "focus", true.into())
+      .await
+      .map_err(AgentError::before_typing)?;
     if let (false, Some(point)) = (focus.focused, point) {
       dispatch_click(session, point).await?;
     }
-    let before = focus_and_prepare(session, &field, clear).await?;
+    let before = focus_and_prepare(session, &field, clear)
+      .await
+      .map_err(AgentError::before_typing)?;
     session
       .call("Input.insertText", serde_json::json!({ "text": text }))
       .await?;
     (before, None)
   };
   tokio::time::sleep(TYPING_SETTLE).await;
-  let mut after: FieldValue = typing_step(session, &field, "read", serde_json::Value::Null).await?;
+  let mut after: FieldValue =
+    match typing_step(session, &field, "read", serde_json::Value::Null).await {
+      Ok(after) => after,
+      // The keys went in and the page moved on: typing it again would type
+      // into the next page, or submit twice.
+      Err(error) if error.page_left() => {
+        return Ok(FieldTyping {
+          inscription,
+          verified: false,
+          typed_with: method.typed_with(),
+          fallback_ms: None,
+          navigated: true,
+        })
+      }
+      Err(error) => return Err(error),
+    };
   let mut typed_with = method.typed_with();
   let mut fallback_ms = None;
   if let TypingMethod::Vellum { timeout, .. } = method {
@@ -3069,6 +3254,7 @@ async fn type_into(
     verified,
     typed_with,
     fallback_ms,
+    navigated: false,
   })
 }
 
@@ -3607,7 +3793,36 @@ pub(crate) async fn agent_type_locator(
     matched,
     verified: typed.verified,
     typed_with: typed.typed_with,
+    navigated: typed.navigated,
   })
+}
+
+/// Type a held secret into `element` as a person types, without typos. The
+/// answer never carries the text.
+async fn agent_type_secret(
+  ctx: &AgentContext,
+  element: &ElementRef,
+  text: &str,
+  clear_first: bool,
+) -> Result<serde_json::Value, AgentError> {
+  let vellum_timeout = vellum_typing_budget(text, MAX_BRIDGE_TYPING_SECONDS)
+    .map_err(|error| AgentError::InvalidArgument(error.message))?;
+  let (typed, located) = type_element(
+    &ctx.target,
+    element,
+    text,
+    clear_first,
+    TypingMethod::chosen(Some(vellum_timeout), false),
+  )
+  .await?;
+  Ok(serde_json::json!({
+    "typed": true,
+    "characters": text.chars().count(),
+    "verified": typed.verified,
+    "typed_with": typed.typed_with,
+    "navigated": typed.navigated,
+    "match": located.map(|located| located.matched),
+  }))
 }
 
 /// Read rows off the page.
@@ -3919,6 +4134,34 @@ fn upload_files(
   let mut files: Vec<UploadFile> = Vec::with_capacity(listed.len());
   let mut total = 0usize;
   for file in listed {
+    if let Some(reference) = file.get("ref").and_then(|v| v.as_str()) {
+      let received = crate::mcp_tab_scope::session()
+        .ok_or_else(|| AgentError::InvalidArgument("ref needs an MCP session".into()))
+        .and_then(|session| {
+          crate::mcp_transfer::received_file(&session, reference)
+            .map_err(|e| AgentError::InvalidArgument(e.code().to_string()))
+        })?;
+      let named = file
+        .get("name")
+        .and_then(|v| v.as_str())
+        .map(str::to_string)
+        .or(received.name.clone())
+        .and_then(|name| clean_name(&name))
+        .ok_or_else(|| {
+          AgentError::InvalidArgument(format!(
+            "Give the file of {reference} a name like report.pdf"
+          ))
+        })?;
+      if files.iter().any(|f| f.name.eq_ignore_ascii_case(&named)) {
+        return Err(AgentError::InvalidArgument(format!(
+          "Two files are named {named}; give each its own name"
+        )));
+      }
+      let bytes = std::fs::read(&received.path)
+        .map_err(|_| AgentError::InvalidArgument("TRANSFER_NOT_FOUND".to_string()))?;
+      files.push(UploadFile { name: named, bytes });
+      continue;
+    }
     let raw_name = file
       .get("name")
       .and_then(|v| v.as_str())
@@ -3957,7 +4200,7 @@ fn upload_files(
       }
       _ => {
         return Err(AgentError::InvalidArgument(format!(
-          "Give {name} exactly one of text or content_base64"
+          "Give {name} exactly one of text, content_base64 or ref"
         )))
       }
     };
@@ -4550,17 +4793,23 @@ fn key_stroke(name: &str) -> Option<KeyStroke> {
   })
 }
 
-/// The `modifiers` bit field `Input.dispatchKeyEvent` takes.
+/// The `modifiers` bit field `Input.dispatchKeyEvent` takes. Agents name the
+/// keys as the DOM does (`Meta`, `Shift`, `Control`) as often as the schema
+/// does, so case and the usual synonyms do not matter.
 fn modifier_bits(modifiers: &[&str]) -> Result<u32, String> {
   modifiers.iter().try_fold(0, |bits, modifier| {
     Ok(
       bits
-        | match *modifier {
-          "alt" => 1,
-          "ctrl" => 2,
-          "meta" => 4,
+        | match modifier.to_ascii_lowercase().as_str() {
+          "alt" | "option" => 1,
+          "ctrl" | "control" => 2,
+          "meta" | "cmd" | "command" => 4,
           "shift" => 8,
-          other => return Err(format!("Unknown modifier: {other}")),
+          _ => {
+            return Err(format!(
+              "Unknown modifier: {modifier}. Use alt, ctrl, meta or shift."
+            ))
+          }
         },
     )
   })
@@ -4612,6 +4861,9 @@ fn typing_report(prefix: &str, typed: &FieldTyping) -> String {
   }
   if typed.verified {
     report.push_str("; the field holds the text");
+  }
+  if typed.navigated {
+    report.push_str("; the page navigated right after, so the field was not read back");
   }
   report
 }
@@ -4703,6 +4955,7 @@ impl McpServer {
         Some(session) => {
           log::info!("MCP session ended session={}", ShortId(session_id));
           crate::agent_console::session_ended(session_id);
+          forget_session_state(session_id);
           session.cached_pages
         }
         None => return,
@@ -5066,6 +5319,10 @@ impl McpServer {
             "headless": {
               "type": "boolean",
               "description": "Run the browser in headless mode"
+            },
+            "save_downloads": {
+              "type": "boolean",
+              "description": "Downloads save without asking, in Donut's folder for the profile, for as long as this launch runs; fetch them with list_downloads and download_fetch. A profile with its own download setting keeps it (default: true)"
             }
           },
           "required": ["profile_id"]
@@ -5132,6 +5389,11 @@ impl McpServer {
             "name": {
               "type": "string",
               "description": "Name for the new profile"
+            },
+            "os": {
+              "type": "string",
+              "enum": ["windows", "macos", "linux"],
+              "description": "The operating system the profile's fingerprint shows (default: this computer's)"
             },
             "browser": {
               "type": "string",
@@ -5256,6 +5518,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "save_downloads": {
+              "type": "boolean",
+              "description": "Downloads save without asking where (in the folder the person chose for the profile, else Donut's own), or ask again with false. A running browser takes it at once"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the profile to update"
@@ -5284,6 +5550,20 @@ impl McpServer {
               "type": "array",
               "items": { "type": "string" },
               "description": "Tags for the profile (replaces existing tags)"
+            },
+            "note": {
+              "type": "string",
+              "description": "The profile's note, shown in the profile list (empty string to remove). Markdown: **bold**, *italic*, [text](https://...), line breaks and '- ' bullet lists"
+            },
+            "note_icon": {
+              "type": "string",
+              "enum": crate::profile::note::NOTE_ICONS.iter().copied().chain([""]).collect::<Vec<_>>(),
+              "description": "Icon drawn before the note (empty string to remove)"
+            },
+            "note_color": {
+              "type": "string",
+              "enum": crate::profile::note::NOTE_COLORS.iter().copied().chain([""]).collect::<Vec<_>>(),
+              "description": "Theme color of the note's icon (empty string to remove)"
             },
             "extension_group_id": {
               "type": "string",
@@ -5393,7 +5673,7 @@ impl McpServer {
             },
             "patch": {
               "type": "object",
-              "description": "The change. Keys: status_id, tags_add, tags_remove, note, group_id, extension_group_id, dns_blocklist, dns_server, proxy_bypass_rules, start_urls, launch_hook, clear_on_close, randomize_fingerprint_on_launch, webrtc_mode (auto|tcp_only|block), block_images, block_webgl, restore_session, new_device (true makes the next launch generate a new device)."
+              "description": "The change. Keys: status_id, tags_add, tags_remove, note, note_icon, note_color, group_id, extension_group_id, dns_blocklist, dns_server, proxy_bypass_rules, start_urls, launch_hook, clear_on_close, randomize_fingerprint_on_launch, webrtc_mode (auto|tcp_only|block), block_images, block_webgl, restore_session, new_device (true makes the next launch generate a new device)."
             }
           },
           "required": ["profile_ids", "patch"]
@@ -5888,7 +6168,7 @@ impl McpServer {
             },
             "level": {
               "type": "string",
-              "enum": ["none", "light", "normal", "pro", "pro_plus", "ultimate"],
+              "enum": ["none", "light", "normal", "pro", "pro_plus", "ultimate", "analytics"],
               "description": "DNS blocklist level. 'none' disables blocking."
             }
           },
@@ -6164,6 +6444,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "redact": {
+              "type": "boolean",
+              "description": "Black out password fields and any text or field that matches the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
@@ -6229,19 +6513,23 @@ impl McpServer {
       },
       McpTool {
         name: "open_tab".to_string(),
-        description: "Open a URL in a new tab of a running profile and make it the tab the browser tools act on.".to_string(),
+        description: "Open a URL in a new tab of a running profile and make it the tab this session's browser tools act on. Answers the tab's id.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
             "profile_id": { "type": "string", "description": "The UUID of the running profile" },
-            "url": { "type": "string", "description": "The URL to open" }
+            "url": { "type": "string", "description": "The URL to open" },
+            "new_window": {
+              "type": "boolean",
+              "description": "Open it in a new window of the profile, apart from the tabs a person may be using (default: false)"
+            }
           },
           "required": ["profile_id", "url"]
         }),
       },
       McpTool {
         name: "switch_tab".to_string(),
-        description: "Bring a tab to the front and make it the tab the browser tools act on. Take the id from list_tabs.".to_string(),
+        description: "Bring a tab to the front and make it the tab this session's browser tools act on. Take the id from list_tabs.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6361,6 +6649,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "redact": {
+              "type": "boolean",
+              "description": "Mask strings in the result that match the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
@@ -6373,9 +6665,13 @@ impl McpServer {
               "type": "boolean",
               "description": "Whether to await the result if it's a Promise (default: false)"
             },
+            "wait_for_navigation": {
+              "type": "boolean",
+              "description": "When the script takes the page somewhere (form.submit(), location.href = ...), wait for the new page to load. A script that navigates answers {navigated, url, title} instead of a value (default: false)"
+            },
             "wait_for_load": {
               "type": "boolean",
-              "description": "Wait for page load after execution, use when the script triggers navigation like form.submit() (default: false)"
+              "description": "The same as wait_for_navigation"
             }
           },
           "required": ["profile_id", "expression"]
@@ -6401,7 +6697,7 @@ impl McpServer {
       },
       McpTool {
         name: "type_text".to_string(),
-        description: "Focus an element by CSS selector and type text into it. By default uses realistic human-like typing with variable speed, natural errors, and self-corrections. A label, or a container with one field in it, types into that field. The field is read back after typing: when it does not hold the text (the page reset it, a mask or length limit refused it, or it never took the focus) the call fails with TYPE_NOT_APPLIED and says what the field holds. Only set instant=true when you are certain the target does not have bot detection (e.g. browser address bars, developer tools, internal apps) — using instant on public websites risks the profile being flagged as a bot.".to_string(),
+        description: "Focus an element by CSS selector and type text into it. By default uses realistic human-like typing with variable speed, natural errors, and self-corrections. A label, or a container with one field in it, types into that field. The field is read back after typing: when it does not hold the text (the page reset it, a mask or length limit refused it, or it never took the focus) the call fails with TYPE_NOT_APPLIED and says what the field holds. When the page navigates right after the keys (a submit on Enter), the answer says so and the field is not read back. Only set instant=true when you are certain the target does not have bot detection (e.g. browser address bars, developer tools, internal apps) — using instant on public websites risks the profile being flagged as a bot.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6441,6 +6737,10 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "redact": {
+              "type": "boolean",
+              "description": "Mask text that matches the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
+            },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
@@ -6600,6 +6900,7 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "wait": { "type": "boolean", "description": "Wait, as long as one call allows, for an upload still running and then for the browser to be live, instead of answering at once. The answer says live; when it is false, call get_remote_session with wait true (default: false)" },
             "profile_id": {
               "type": "string",
               "description": "The UUID of the profile to run remotely"
@@ -6644,6 +6945,7 @@ impl McpServer {
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
+            "wait": { "type": "boolean", "description": "Wait, as long as one call allows, until the session is live, closed or failed (default: false)" },
             "session_id": {
               "type": "string",
               "description": "Session id returned when the remote session was started"
@@ -7019,7 +7321,7 @@ impl McpServer {
       },
       McpTool {
         name: "type_locator".to_string(),
-        description: "Resolve a locator to exactly one field, focus it with a real click and type text into it one key at a time. On Wayfern 152 the keys are paced by the profile's own typing rhythm, with a few seed-determined typos corrected along the way when typos is on; on older builds the same human-typing model as type_text is used. The typed text replaces what the field holds unless clear_first is false. The field is read back afterwards: a field that does not hold the text fails with TYPE_NOT_APPLIED (data.reason not_focused, focus_moved or value, data.value what it holds), never a success. An autocomplete keeps the typed text only until you pick an option.".to_string(),
+        description: "Resolve a locator to exactly one field, focus it with a real click and type text into it one key at a time. On Wayfern 152 the keys are paced by the profile's own typing rhythm, with a few seed-determined typos corrected along the way when typos is on; on older builds the same human-typing model as type_text is used. The typed text replaces what the field holds unless clear_first is false. The field is read back afterwards: a field that does not hold the text fails with TYPE_NOT_APPLIED (data.reason not_focused, focus_moved, value, or page_changed when the page navigated before a key was typed; data.value what it holds), never a success. When the page navigates right after the keys (a submit on Enter), the answer has navigated true and the field is not read back. An autocomplete keeps the typed text only until you pick an option.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -7069,7 +7371,7 @@ impl McpServer {
       },
       McpTool {
         name: "file_upload".to_string(),
-        description: "Put files into a file input (<input type=file>), named by selector, locator, or index; a label or a container that holds one file input also works, and the input may be hidden. Send each file's content: text for a text file, content_base64 for any file, at most 10 files and 700 KB in all per call. Donut writes them to a private folder on this computer and sets them on the input the way the file chooser does, so the page sees a trusted change; they are deleted when the browser stops. Setting files replaces what the input held. Only for profiles running on this computer.".to_string(),
+        description: "Put files into a file input (<input type=file>), named by selector, locator, or index; a label or a container that holds one file input also works, and the input may be hidden. Send each file's content: text for a text file, content_base64 for any file (at most 10 files and 700 KB in all per call), or ref for a file you uploaded with transfer_in, of any size up to its limit. Donut writes them to a private folder on this computer and sets them on the input the way the file chooser does, so the page sees a trusted change; they are deleted when the browser stops. Setting files replaces what the input held. Only for profiles running on this computer.".to_string(),
         input_schema: form_tool_schema(
           "file input",
           serde_json::json!({
@@ -7091,9 +7393,12 @@ impl McpServer {
                   "content_base64": {
                     "type": "string",
                     "description": "Instead of text: the content as base64 (a data: URL works too)"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "description": "Instead of text: a file uploaded with transfer_in (kind file); name defaults to its file_name"
                   }
-                },
-                "required": ["name"]
+                }
               }
             }
           }),
@@ -7134,7 +7439,7 @@ impl McpServer {
       },
       McpTool {
         name: "start_network_capture".to_string(),
-        description: "Start recording the requests that every tab of a running profile makes, for list_network_requests and get_network_request. Nothing the page can see changes. The record is in memory only: at most 2,000 requests and text response bodies up to 2 MB each and 32 MB in all, the oldest dropped first. Cookie, Set-Cookie, Authorization and Proxy-Authorization values read [redacted]. Requests made while the person has paused agents or taken over the profile are not recorded. The capture and its record end when the browser stops, or with stop_network_capture. Only for profiles running on this computer; a capture already running is kept.".to_string(),
+        description: "Start recording the requests that every tab of a running profile makes, for list_network_requests and get_network_request. Nothing the page can see changes. The record is in memory only: at most 2,000 requests and text response bodies up to 2 MB each and 32 MB in all, the oldest dropped first. Cookie, Set-Cookie, Authorization and Proxy-Authorization values read [redacted]. Requests made while the person has paused agents or taken over the profile are not recorded. The capture and its record end when the browser stops, or with stop_network_capture. Works for a profile running on this computer or in a cloud session; a capture already running is kept.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -7226,13 +7531,25 @@ impl McpServer {
       },
       McpTool {
         name: "extract_structured".to_string(),
-        description: "Read rows off the live page natively, with no script injected: a container locator matches every row, each field locator is evaluated inside a row, and an optional next-page locator is clicked to advance. A missing container is a result (stopReason \"no-container\"), not an error. Every bound is reported through stopReason and truncated. Requires Wayfern 152.".to_string(),
+        description: "Read rows off the live page natively, with no script injected: a container locator matches every row, each field locator is evaluated inside a row, and an optional next-page locator is clicked to advance. Or pass schema alone, such as {\"title\": \"\", \"price\": \"\", \"href\": \"\"}: the page's repeated items (cards, results, table rows) are found and each key is read from each item; the answer names the container found and how each key was read. A missing container is a result (stopReason \"no-container\"), not an error. Every bound is reported through stopReason and truncated. Requires Wayfern 152.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
             "profile_id": {
               "type": "string",
               "description": "The UUID of the running profile"
+            },
+            "schema": {
+              "type": "object",
+              "description": "The keys to read from each repeated item, as {key: hint}, where a hint is a few words or empty, or a JSON Schema with properties (type number, integer or boolean converts the text; format uri reads a link). Leave out container and field_map with it"
+            },
+            "item_contains": {
+              "type": "string",
+              "description": "With schema: text one of the wanted items shows, to pick the right list when the page has several"
+            },
+            "redact": {
+              "type": "boolean",
+              "description": "Mask values that match the patterns of things that should stay private (codes, tokens, emails) or a secret this session holds (default: false)"
             },
             "container": locator_schema("Matches every row container; several matches are the expected case"),
             "field_map": {
@@ -7254,9 +7571,9 @@ impl McpServer {
             "max_rows": { "type": "integer", "description": "Default 1000, ceiling 100000" },
             "max_bytes": { "type": "integer", "description": "Default 262144, ceiling 8388608" },
             "max_nodes": { "type": "integer", "description": "Node cap for each snapshot (default: 20000, ceiling: 200000)" },
-            "time_budget_ms": { "type": "integer", "description": "Default 8000, ceiling 120000" }
+            "time_budget_ms": { "type": "integer", "description": "Default 8000, ceiling 80000" }
           },
-          "required": ["profile_id", "container", "field_map"]
+          "required": ["profile_id"]
         }),
       },
       McpTool {
@@ -7322,7 +7639,7 @@ impl McpServer {
       },
       McpTool {
         name: "get_human_updates".to_string(),
-        description: "Read what the person at this computer wants you to know: their notes to you, the profiles they have taken over, whether agents are paused, and outcomes of your earlier requests. Call it when you start, between steps of a long job, and whenever a tool is refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN.".to_string(),
+        description: "Read what the person at this computer wants you to know: their notes to you, the profiles they have taken over, whether agents are paused, outcomes of your earlier requests, and activity: for each profile this session has acted on, how many seconds ago the person last used it and each tab (keys, clicks, scrolling, mouse movement), and active when that is recent. Before you act in a profile you share with the person, check that they are not active in it. Call it when you start, between steps of a long job, and whenever a tool is refused with AGENT_PAUSED or PROFILE_HELD_BY_HUMAN.".to_string(),
         input_schema: serde_json::json!({ "type": "object", "properties": {} }),
       },
       McpTool {
@@ -7369,6 +7686,7 @@ impl McpServer {
       },
     ];
     tools.extend(profile_tools::tools());
+    tools.extend(agent_tools::tools());
     tools
   }
 
@@ -7454,6 +7772,7 @@ impl McpServer {
     crate::agent_console::session_started(&session_id, client_name, client_version);
     for oldest in evicted {
       crate::agent_console::session_ended(&oldest);
+      forget_session_state(&oldest);
     }
 
     let mut instructions = INITIALIZE_INSTRUCTIONS.to_string();
@@ -7544,7 +7863,11 @@ impl McpServer {
       .map(|tool| {
         let output_schema = crate::mcp_views::output_schema_for(&tool.name);
         let annotations = tool_annotations(&tool.name);
+        let page_tool = PAGE_TOOLS.contains(&tool.name.as_str());
         let mut value = serde_json::to_value(tool).unwrap_or_default();
+        if page_tool {
+          value["inputSchema"] = with_tab_argument(value["inputSchema"].take());
+        }
         if let Some(schema) = output_schema {
           value["outputSchema"] = schema;
         }
@@ -7625,10 +7948,44 @@ impl McpServer {
       return Err(error);
     }
 
-    let mut result = self
-      .dispatch_tool_call(caller, tool_name, &arguments)
-      .await
-      .map_err(|error| explain_engine_refusal(error, CLOUD_AUTH.wayfern_device_refusal()));
+    let page_tool = PAGE_TOOLS.contains(&tool_name);
+    let acting_on = page_tool.then_some(profile_id).filter(|id| *id != "<none>");
+    if let Some(profile) = acting_on {
+      crate::human_activity::agent_started(profile);
+    }
+    let requested_tab = arguments
+      .get("tab_id")
+      .and_then(|v| v.as_str())
+      .filter(|_| page_tool);
+    let (mut result, used_tab) =
+      crate::mcp_tab_scope::run(caller.session, requested_tab, page_tool, async {
+        // Boxed: the dispatch future is large, and the scope around it would
+        // otherwise put both on the caller's stack.
+        Box::pin(self.dispatch_tool_call(caller, tool_name, &arguments))
+          .await
+          .map_err(|error| explain_engine_refusal(error, CLOUD_AUTH.wayfern_device_refusal()))
+      })
+      .await;
+    if let Some(profile) = acting_on {
+      crate::human_activity::agent_finished(profile);
+    }
+    if let (Ok(value), Some(tab), true) = (result.as_mut(), used_tab.as_deref(), page_tool) {
+      add_tab_id(value, tab);
+      if let Ok(profile) = self.get_wayfern_profile(profile_id) {
+        if profile.process_id.is_some() {
+          tokio::spawn(async move { crate::human_activity::watch(&profile).await });
+        }
+      }
+    }
+    match result.as_mut() {
+      Ok(value) => crate::mcp_secrets::scrub_json(value),
+      Err(error) => {
+        error.message = crate::mcp_secrets::scrub_text(&error.message).into_owned();
+        if let Some(data) = error.data.as_mut() {
+          crate::mcp_secrets::scrub_json(data);
+        }
+      }
+    }
     if let Err(error) = &mut result {
       if error.message.contains("requires a paid Donut Browser plan") {
         let profile = arguments.get("profile_id").and_then(|v| v.as_str());
@@ -7683,7 +8040,13 @@ impl McpServer {
       "request_human_help" => self.handle_request_human_help(caller, arguments).await,
       "wait_for_human" => self.handle_wait_for_human(arguments).await,
       "get_human_updates" => {
-        Self::json_content(&crate::agent_console::human_updates(caller.session))
+        let mut updates = crate::agent_console::human_updates(caller.session);
+        if let Some(session) = caller.session {
+          updates["activity"] = serde_json::json!(crate::human_activity::activity(
+            &crate::mcp_tab_scope::session_profiles(session)
+          ));
+        }
+        Self::json_content(&updates)
       }
       "report_progress" => Self::handle_report_progress(caller, arguments),
       "send_feedback" => self.handle_send_feedback(caller, arguments).await,
@@ -8197,6 +8560,20 @@ impl McpServer {
       "cancel_cookie_bot_run" => Self::handle_cancel_cookie_bot_run(arguments).await,
       "list_cookie_bot_presets" => Self::handle_list_cookie_bot_presets().await,
       "get_cookie_bot_usage" => Self::handle_get_cookie_bot_usage(arguments).await,
+      _ if agent_tools::tools()
+        .iter()
+        .any(|tool| tool.name == tool_name) =>
+      {
+        Self::require_capability(
+          "Browser automation",
+          CLOUD_AUTH.can_use_browser_automation().await,
+        )
+        .await?;
+        match self.dispatch_agent_tool(caller, tool_name, arguments).await {
+          Some(result) => result,
+          None => unreachable!("every listed agent tool has a handler"),
+        }
+      }
       _ => match self.dispatch_profile_tool(tool_name, arguments).await {
         Some(result) => result,
         None => Err(McpError {
@@ -8309,6 +8686,10 @@ impl McpServer {
       .get("headless")
       .and_then(|v| v.as_bool())
       .unwrap_or(false);
+    let save_downloads = arguments
+      .get("save_downloads")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(true);
 
     // Get the profile
     let profiles = ProfileManager::instance()
@@ -8407,12 +8788,16 @@ impl McpServer {
       data: None,
     })?;
 
-    Ok(serde_json::json!({
-      "content": [{
-        "type": "text",
-        "text": format!("Browser profile '{}' launched successfully", profile.name)
-      }]
-    }))
+    let mut text = format!("Browser profile '{}' launched successfully.", profile.name);
+    if save_downloads && profile.save_downloads.is_none() {
+      if let Ok(launched) = self.get_wayfern_profile(profile_id) {
+        let folder = crate::download_behavior::default_folder(profile_id);
+        if crate::download_behavior::enable(&launched, folder).await {
+          text.push_str(" Its downloads save without asking; fetch them with list_downloads and download_fetch.");
+        }
+      }
+    }
+    Ok(serde_json::json!({ "content": [{ "type": "text", "text": text }] }))
   }
 
   async fn handle_kill_profile(
@@ -8793,6 +9178,20 @@ impl McpServer {
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
 
+    let wayfern_config = match arguments.get("os").and_then(|v| v.as_str()) {
+      Some(os @ ("windows" | "macos" | "linux")) => Some(crate::wayfern_manager::WayfernConfig {
+        os: Some(os.to_string()),
+        ..Default::default()
+      }),
+      Some(other) => {
+        return Err(McpError {
+          code: -32602,
+          message: format!("Unknown os: {other}. Use windows, macos or linux"),
+          data: None,
+        })
+      }
+      None => None,
+    };
     let mut profile = ProfileManager::instance()
       .create_profile_with_group(
         &app_handle,
@@ -8802,7 +9201,7 @@ impl McpServer {
         "stable",
         proxy_id,
         vpn_id,
-        None,
+        wayfern_config,
         group_id,
         ephemeral,
         None,
@@ -8975,6 +9374,11 @@ impl McpServer {
         .map_err(|e| profile_tools::failed(e.to_string()))?;
     }
 
+    if let Some(save) = arguments.get("save_downloads").and_then(|v| v.as_bool()) {
+      pm.update_profile_save_downloads(profile_id, save, None)
+        .map_err(|e| profile_tools::failed(e.to_string()))?;
+    }
+
     // Agents often send every optional field; an empty name means "unchanged".
     if let Some(new_name) = arguments
       .get("name")
@@ -9070,6 +9474,32 @@ impl McpServer {
           .lock()
           .map(|manager| manager.rebuild_from_profiles(&profiles));
       }
+    }
+
+    let text =
+      |value: Option<&serde_json::Value>| value.and_then(|v| v.as_str()).map(str::to_string);
+    let (note, note_icon, note_color) = (
+      text(arguments.get("note")),
+      text(arguments.get("note_icon")),
+      text(arguments.get("note_color")),
+    );
+    if note.is_some() || note_icon.is_some() || note_color.is_some() {
+      let profile = pm
+        .find_profile(profile_id)
+        .map_err(|e| profile_tools::failed(e.to_string()))?;
+      let changed = crate::profile::note::ProfileNote::of(&profile)
+        .with(note, note_icon, note_color)
+        .map_err(|_| McpError {
+          code: -32602,
+          message: format!(
+            "note_icon must be one of {}, and note_color one of {}, or an empty string",
+            crate::profile::note::NOTE_ICONS.join(", "),
+            crate::profile::note::NOTE_COLORS.join(", ")
+          ),
+          data: None,
+        })?;
+      pm.update_profile_note(profile_id, changed)
+        .map_err(|e| profile_tools::failed(e.to_string()))?;
     }
 
     if let Some(ext_group_id) = arguments.get("extension_group_id").and_then(|v| v.as_str()) {
@@ -11536,12 +11966,17 @@ impl McpServer {
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let url = Self::require_navigable_url(arguments, "url")?;
+    let new_window = arguments
+      .get("new_window")
+      .and_then(serde_json::Value::as_bool)
+      .unwrap_or(false);
     let tab = self
       .tab_browser(arguments)
       .await?
-      .open(url)
+      .open(url, new_window)
       .await
       .map_err(tab_error)?;
+    bind_session_tab(arguments, &tab.id);
     Self::json_content(&tab)
   }
 
@@ -11556,6 +11991,7 @@ impl McpServer {
       .switch(tab_id)
       .await
       .map_err(tab_error)?;
+    bind_session_tab(arguments, &tab.id);
     Self::json_content(&tab)
   }
 
@@ -12034,6 +12470,24 @@ impl McpServer {
     &self,
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
+    // JPEG by default: an agent reads a screenshot, it does not archive one,
+    // and a JPEG is a fraction of the PNG's size in the context it fills.
+    let (data, format) = self.capture_screenshot(arguments, "jpeg").await?;
+    Ok(serde_json::json!({
+      "content": [{
+        "type": "image",
+        "data": data,
+        "mimeType": format!("image/{format}")
+      }]
+    }))
+  }
+
+  /// The page as `arguments` asks, base64, and its format.
+  async fn capture_screenshot(
+    &self,
+    arguments: &serde_json::Value,
+    default_format: &str,
+  ) -> Result<(String, String), McpError> {
     let profile_id = arguments
       .get("profile_id")
       .and_then(|v| v.as_str())
@@ -12042,12 +12496,21 @@ impl McpServer {
         message: "Missing profile_id".to_string(),
         data: None,
       })?;
-    // JPEG by default: an agent reads a screenshot, it does not archive one,
-    // and a JPEG is a fraction of the PNG's size in the context it fills.
+    let redact = arguments
+      .get("redact")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(false);
     let format = arguments
       .get("format")
       .and_then(|v| v.as_str())
-      .unwrap_or("jpeg");
+      .filter(|format| matches!(*format, "png" | "jpeg" | "webp"))
+      .unwrap_or(default_format);
+    // A redacted image is drawn on here, which takes PNG or JPEG.
+    let format = if redact && format == "webp" {
+      "png"
+    } else {
+      format
+    };
     let quality = arguments
       .get("quality")
       .and_then(|v| v.as_i64())
@@ -12087,6 +12550,11 @@ impl McpServer {
       params["captureBeyondViewport"] = serde_json::json!(true);
     }
 
+    let boxes = if redact {
+      Some(self.redaction_boxes(&target).await?)
+    } else {
+      None
+    };
     let result = self
       .send_cdp(&target, "Page.captureScreenshot", params)
       .await?;
@@ -12094,15 +12562,60 @@ impl McpServer {
     let data = result
       .get("data")
       .and_then(|v| v.as_str())
-      .unwrap_or_default();
+      .unwrap_or_default()
+      .to_string();
+    let Some(boxes) = boxes.filter(|boxes| !boxes.is_empty()) else {
+      return Ok((data, format.to_string()));
+    };
+    use base64::{engine::general_purpose, Engine as _};
+    let image = general_purpose::STANDARD
+      .decode(data.as_bytes())
+      .map_err(|_| redaction_failed())?;
+    let clip = crate::mcp_redact::Clip { x, y, width };
+    let masked =
+      crate::mcp_redact::black_out(&image, format, clip, &boxes).map_err(|_| redaction_failed())?;
+    Ok((general_purpose::STANDARD.encode(masked), format.to_string()))
+  }
 
-    Ok(serde_json::json!({
-      "content": [{
-        "type": "image",
-        "data": data,
-        "mimeType": format!("image/{format}")
-      }]
-    }))
+  /// The boxes a redacted screenshot blacks out, in page coordinates, found
+  /// in a world of its own so page scripts see nothing.
+  async fn redaction_boxes(&self, target: &CdpTarget) -> Result<Vec<[f64; 4]>, McpError> {
+    let tree = self
+      .send_cdp(target, "Page.getFrameTree", serde_json::json!({}))
+      .await?;
+    let frame = crate::navigation_watch::main_frame_of(&tree).ok_or_else(redaction_failed)?;
+    let world = self
+      .send_cdp(
+        target,
+        "Page.createIsolatedWorld",
+        serde_json::json!({ "frameId": frame, "worldName": "redact" }),
+      )
+      .await?;
+    let context = world
+      .get("executionContextId")
+      .and_then(|v| v.as_i64())
+      .ok_or_else(redaction_failed)?;
+    let secrets = crate::mcp_tab_scope::session()
+      .map(|session| crate::mcp_secrets::values_of(&session))
+      .unwrap_or_default();
+    let expression = format!(
+      "({})({}, {})",
+      crate::mcp_redact::BOXES_SCRIPT,
+      serde_json::json!(crate::mcp_redact::pattern_sources()),
+      serde_json::json!(secrets)
+    );
+    let reply = self
+      .send_cdp(
+        target,
+        "Runtime.evaluate",
+        serde_json::json!({ "expression": expression, "contextId": context, "returnByValue": true }),
+      )
+      .await?;
+    let boxes = reply
+      .pointer("/result/value")
+      .and_then(|v| serde_json::from_value::<Vec<[f64; 4]>>(v.clone()).ok())
+      .ok_or_else(redaction_failed)?;
+    Ok(boxes)
   }
 
   async fn handle_evaluate_javascript(
@@ -12129,10 +12642,9 @@ impl McpServer {
       .get("await_promise")
       .and_then(|v| v.as_bool())
       .unwrap_or(false);
-    let wait_for_load = arguments
-      .get("wait_for_load")
-      .and_then(|v| v.as_bool())
-      .unwrap_or(false);
+    let wait_for_load = ["wait_for_navigation", "wait_for_load"]
+      .iter()
+      .any(|key| arguments.get(key).and_then(|v| v.as_bool()) == Some(true));
 
     let target = self.resolve_cdp_target(profile_id).await?;
 
@@ -12147,10 +12659,40 @@ impl McpServer {
         .send_cdp_and_wait_for_load(&target, "Runtime.evaluate", cdp_params, 30, false)
         .await?
     } else {
-      self
-        .send_cdp(&target, "Runtime.evaluate", cdp_params)
-        .await?
+      match crate::cdp_target::run_command(&target, "Runtime.evaluate", cdp_params).await {
+        Ok(result) => result,
+        Err(crate::cdp_target::CdpError::Protocol(message))
+          if crate::navigation_watch::is_navigation_error(
+            &serde_json::json!({ "message": message }),
+          ) =>
+        {
+          serde_json::json!({ "navigatedAway": true })
+        }
+        Err(error) => return Err(command_error("Runtime.evaluate", error)),
+      }
     };
+
+    if result.get("navigatedAway").is_some() {
+      // The script took the page somewhere; what it returned went with the
+      // old page.
+      let landed = self
+        .send_cdp(
+          &target,
+          "Runtime.evaluate",
+          serde_json::json!({
+            "expression": "({ url: location.href, title: document.title })",
+            "returnByValue": true,
+          }),
+        )
+        .await
+        .ok()
+        .and_then(|reply| reply.pointer("/result/value").cloned())
+        .filter(serde_json::Value::is_object);
+      let mut answer = landed.unwrap_or_else(|| serde_json::json!({}));
+      answer["navigated"] = serde_json::json!(true);
+      answer["waited_for_load"] = serde_json::json!(wait_for_load);
+      return Self::json_content(&answer);
+    }
 
     let value = if let Some(exception) = result.get("exceptionDetails") {
       let text = exception
@@ -12164,7 +12706,10 @@ impl McpServer {
         .unwrap_or("Unknown error");
       serde_json::json!({ "error": text })
     } else if let Some(r) = result.get("result") {
-      let val = r.get("value").cloned().unwrap_or(serde_json::json!(null));
+      let mut val = r.get("value").cloned().unwrap_or(serde_json::json!(null));
+      if arguments.get("redact").and_then(|v| v.as_bool()) == Some(true) {
+        crate::mcp_redact::json(&mut val);
+      }
       serde_json::json!({ "value": val, "type": r.get("type") })
     } else {
       serde_json::json!({ "value": null })
@@ -12354,6 +12899,11 @@ impl McpServer {
       (content.to_string(), false)
     };
 
+    let text = if arguments.get("redact").and_then(|v| v.as_bool()) == Some(true) {
+      crate::mcp_redact::text(&text)
+    } else {
+      text
+    };
     let payload = if truncated {
       format!(
         "{text}\n\n[truncated: showing {max_chars} of {total_chars} chars — call with a larger max_chars or use get_interactive_elements for an indexed view]"
@@ -12880,8 +13430,9 @@ impl McpServer {
       Ok(answer) => Self::json_content(&answer),
       Err(StartError::NotLocal) => Err(McpError {
         code: -32000,
-        message: "No browser of this profile runs on this computer. Network capture works for a profile launched here with run_profile, not on the remote fleet.".to_string(),
-        data: Some(serde_json::json!({ "code": "NETWORK_CAPTURE_LOCAL_ONLY" })),
+        message: "No browser of this profile is running, on this computer or in a cloud session."
+          .to_string(),
+        data: Some(serde_json::json!({ "code": "NETWORK_CAPTURE_NOT_RUNNING" })),
       }),
       Err(StartError::Refused(reason)) => Err(McpError {
         code: -32000,
@@ -12993,19 +13544,62 @@ impl McpServer {
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let profile_id = Self::require_str(arguments, "profile_id")?;
-    let mut request: ExtractionRequest = Self::agent_arguments(arguments)?;
-    // Clamped to what the transport can carry, like the picker's wait.
-    request.time_budget_ms = Some(
-      request
-        .time_budget_ms
-        .unwrap_or(8_000)
-        .min(MAX_BRIDGE_PICK_TIMEOUT_MS),
-    );
-    let ctx = self.agent_context(profile_id).await?;
-    let extraction = agent_extract(&ctx, &request)
-      .await
-      .map_err(AgentError::into_mcp)?;
-    Self::json_content(&extraction)
+    let redact = arguments.get("redact").and_then(|v| v.as_bool()) == Some(true);
+    let mut answer = match arguments.get("schema").filter(|v| !v.is_null()) {
+      Some(schema) => {
+        if arguments.get("container").is_some() || arguments.get("field_map").is_some() {
+          return Err(Self::invalid_argument(
+            "Pass schema alone, or container with field_map",
+          ));
+        }
+        let keys = items::parse_schema(schema).map_err(Self::invalid_argument)?;
+        let next_page = match arguments.get("next_page").filter(|v| !v.is_null()) {
+          Some(locator) => {
+            let locator: LocatorDescription = serde_json::from_value(locator.clone())
+              .map_err(|e| Self::invalid_argument(format!("next_page: {e}")))?;
+            validate_locator(&locator).map_err(AgentError::into_mcp)?;
+            Some(canonical_locator(&locator))
+          }
+          None => None,
+        };
+        let request = items::Request {
+          keys,
+          item_contains: arguments
+            .get("item_contains")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string),
+          next_page,
+          bounds: items::Bounds::from_arguments(arguments, MAX_BRIDGE_PICK_TIMEOUT_MS),
+        };
+        let ctx = self.agent_context(profile_id).await?;
+        items::extract(&ctx, &request)
+          .await
+          .map_err(AgentError::into_mcp)?
+      }
+      None => {
+        let mut request: ExtractionRequest = Self::agent_arguments(arguments)?;
+        // Clamped to what the transport can carry, like the picker's wait.
+        request.time_budget_ms = Some(
+          request
+            .time_budget_ms
+            .unwrap_or(8_000)
+            .min(MAX_BRIDGE_PICK_TIMEOUT_MS),
+        );
+        let ctx = self.agent_context(profile_id).await?;
+        let extraction = agent_extract(&ctx, &request)
+          .await
+          .map_err(AgentError::into_mcp)?;
+        serde_json::to_value(&extraction).map_err(|e| Self::invalid_argument(e.to_string()))?
+      }
+    };
+    if redact {
+      if let Some(rows) = answer.get_mut("rows") {
+        crate::mcp_redact::json(rows);
+      }
+    }
+    Self::json_content(&answer)
   }
 
   /// Reads and the human channel keep working while agents are paused.
@@ -13786,18 +14380,15 @@ impl McpServer {
     if let Some(url) = url.as_deref() {
       validate_navigable_url(url)?;
     }
-    let profile = self.get_wayfern_profile(profile_id)?;
+    let wait = arguments
+      .get("wait")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(false);
+    let deadline = crate::mcp_policy::call_budget()
+      .filter(|_| wait)
+      .map(|budget| tokio::time::Instant::now() + budget);
 
-    // The host pulls the profile from cloud storage, so one that has never
-    // synced would launch an empty browser and push that emptiness back over
-    // the real one. Same rule the REST route applies, from the same place.
-    crate::api_server::remote_launch_precondition(&profile)
-      .await
-      .map_err(|message| McpError {
-        code: -32000,
-        message,
-        data: None,
-      })?;
+    let profile = self.remote_launchable(profile_id, deadline).await?;
 
     let app = {
       let inner = self.inner.lock().await;
@@ -13811,7 +14402,79 @@ impl McpServer {
     let outcome = crate::remote_session::start_remote_session(app, &profile, url)
       .await
       .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
-    Self::json_content(&outcome)
+    let Some(deadline) = deadline else {
+      return Self::json_content(&outcome);
+    };
+    let state = Self::await_live(&outcome.session_id, deadline).await?;
+    Self::json_content(&serde_json::json!({
+      "session_id": outcome.session_id,
+      "platform": outcome.platform,
+      "state": state.state,
+      "live": state.state == "live" && state.cdp_ready,
+      "hint": (state.state != "live" || !state.cdp_ready).then_some(
+        "Still starting: call get_remote_session with wait true until live is true"
+      ),
+    }))
+  }
+
+  /// The profile as a remote launch may take it.
+  ///
+  /// The host pulls the profile from cloud storage, so one that has never
+  /// synced would launch an empty browser and push that emptiness back over
+  /// the real one. Same rule the REST route applies, from the same place.
+  /// Until `deadline`, an upload still running, or the first one still to
+  /// come, is waited out, and the profile is read again after it: the copy
+  /// read before the wait still says it never synced.
+  async fn remote_launchable(
+    &self,
+    profile_id: &str,
+    deadline: Option<tokio::time::Instant>,
+  ) -> Result<BrowserProfile, McpError> {
+    loop {
+      let profile = self.get_wayfern_profile(profile_id)?;
+      let waiting = match crate::api_server::remote_launch_precondition(&profile).await {
+        Ok(()) if !crate::remote_session::awaits_first_upload(&profile) => return Ok(profile),
+        Ok(()) => None,
+        Err(message) if message.contains("REMOTE_SYNC_IN_PROGRESS") => Some(message),
+        Err(message) => {
+          return Err(McpError {
+            code: -32000,
+            message,
+            data: None,
+          })
+        }
+      };
+      if !deadline.is_some_and(|deadline| tokio::time::Instant::now() < deadline) {
+        return match waiting {
+          // The launch answers REMOTE_PROFILE_NOT_SYNCED.
+          None => Ok(profile),
+          Some(message) => Err(McpError {
+            code: -32000,
+            message,
+            data: None,
+          }),
+        };
+      }
+      tokio::time::sleep(REMOTE_WAIT_POLL).await;
+    }
+  }
+
+  /// The session's state once it is live, or what it is at `deadline`.
+  async fn await_live(
+    session_id: &str,
+    deadline: tokio::time::Instant,
+  ) -> Result<crate::remote_session::RemoteSessionState, McpError> {
+    loop {
+      let state = crate::remote_session::get_remote_session(session_id)
+        .await
+        .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
+      let settled = (state.state == "live" && state.cdp_ready)
+        || matches!(state.state.as_str(), "closed" | "error");
+      if settled || tokio::time::Instant::now() + REMOTE_WAIT_POLL >= deadline {
+        return Ok(state);
+      }
+      tokio::time::sleep(REMOTE_WAIT_POLL).await;
+    }
   }
 
   /// Stop a remote session and settle what it cost.
@@ -13836,9 +14499,16 @@ impl McpServer {
     arguments: &serde_json::Value,
   ) -> Result<serde_json::Value, McpError> {
     let session_id = Self::require_str(arguments, "session_id")?;
-    let state = crate::remote_session::get_remote_session(session_id)
-      .await
-      .map_err(|e| Self::cloud_failure(e.to_error_json()))?;
+    let wait = arguments
+      .get("wait")
+      .and_then(|v| v.as_bool())
+      .unwrap_or(false);
+    let state = match crate::mcp_policy::call_budget().filter(|_| wait) {
+      Some(budget) => Self::await_live(session_id, tokio::time::Instant::now() + budget).await?,
+      None => crate::remote_session::get_remote_session(session_id)
+        .await
+        .map_err(|e| Self::cloud_failure(e.to_error_json()))?,
+    };
     Self::json_content(&state)
   }
 
@@ -14059,6 +14729,18 @@ fn cloud_failure_sentence(code: &str) -> Option<&'static str> {
 #[path = "mcp_server_profile_tools.rs"]
 mod profile_tools;
 
+#[path = "mcp_server_agent_tools.rs"]
+mod agent_tools;
+
+#[path = "mcp_server_scratch.rs"]
+mod scratch;
+
+#[path = "mcp_server_fetch_page.rs"]
+mod fetch_page;
+
+#[path = "mcp_server_items.rs"]
+mod items;
+
 #[cfg(test)]
 #[path = "mcp_server_browser_tests.rs"]
 mod browser_tests;
@@ -14270,6 +14952,14 @@ mod tests {
   }
 
   #[test]
+  fn a_modifier_named_as_the_dom_names_it_is_held() {
+    assert_eq!(modifier_bits(&["Meta"]), Ok(4));
+    assert_eq!(modifier_bits(&["Shift"]), Ok(8));
+    assert_eq!(modifier_bits(&["Control", "Alt"]), Ok(3));
+    assert_eq!(modifier_bits(&["Cmd", "Option"]), Ok(5));
+  }
+
+  #[test]
   fn wait_for_quotes_what_it_looks_for() {
     let script = wait_for_script(Some("It's \"done\""), None).unwrap();
     assert!(script.contains(r#".includes("It's \"done\"")"#), "{script}");
@@ -14314,7 +15004,7 @@ mod tests {
     // tool was added or removed on purpose.
     assert_eq!(
       tools.len(),
-      129,
+      144,
       "the tool list is a published contract; update this number deliberately"
     );
 
@@ -16549,6 +17239,59 @@ mod tests {
   }
 
   #[tokio::test]
+  async fn typing_whose_page_navigates_after_the_keys_is_typed_once() {
+    use crate::wayfern_cdp::test_support::{fake_browser, Fake};
+
+    let request: AgentTypeRequest = serde_json::from_value(serde_json::json!({
+      "locator": { "role": "textbox", "name": "Email" },
+      "text": "hi",
+    }))
+    .unwrap();
+    let (target, frames) = fake_browser(Fake::PageLeavesAfterKeys).await;
+    let ctx = agent_context_for(target);
+    let typed = agent_type_locator(&ctx, &request, 300.0).await.unwrap();
+    assert!(typed.typed);
+    assert!(typed.navigated, "the answer says the page moved on");
+    assert!(
+      !typed.verified,
+      "a field on a page that left is not read back"
+    );
+    let steps = typing_steps(&frames);
+    assert_eq!(
+      steps.iter().filter(|s| *s == "Vellum.inscribe").count(),
+      1,
+      "{steps:?}"
+    );
+    assert!(
+      !steps.iter().any(|s| s == "Input.dispatchKeyEvent"),
+      "the text is never typed again: {steps:?}"
+    );
+  }
+
+  #[tokio::test]
+  async fn typing_whose_page_left_before_the_keys_types_nothing() {
+    use crate::wayfern_cdp::test_support::{fake_browser, Fake};
+
+    let request: AgentTypeRequest = serde_json::from_value(serde_json::json!({
+      "locator": { "role": "textbox", "name": "Email" },
+      "text": "hi",
+    }))
+    .unwrap();
+    let (target, frames) = fake_browser(Fake::PageLeavesBeforeKeys).await;
+    let ctx = agent_context_for(target);
+    let refused = agent_type_locator(&ctx, &request, 300.0).await.unwrap_err();
+    assert_eq!(refused.code(), "TYPE_NOT_APPLIED");
+    let error = refused.into_mcp();
+    assert!(
+      error.message.contains("nothing was typed"),
+      "{}",
+      error.message
+    );
+    assert_eq!(error.data.unwrap()["reason"], "page_changed");
+    assert!(!typing_steps(&frames).iter().any(|s| s == "Vellum.inscribe"));
+  }
+
+  #[tokio::test]
   async fn typing_goes_through_inscribe() {
     use crate::wayfern_cdp::test_support::{fake_browser, Fake};
 
@@ -16655,6 +17398,7 @@ mod tests {
         verified: true,
         typed_with: TypedWith::KeyEvents,
         fallback_ms: Some(120.0),
+        navigated: false,
       },
     );
     assert!(report.contains("typed as key events"), "{report}");
@@ -18321,5 +19065,55 @@ mod tests {
 
     pinned_profiles::unpin(&profile_id);
     forget(&target);
+  }
+
+  #[tokio::test]
+  async fn a_remote_launch_that_waits_reads_the_profile_its_first_upload_left() {
+    use crate::profile::types::SyncMode;
+
+    let data = tempfile::TempDir::new().unwrap();
+    let _data = crate::app_dirs::set_test_data_dir(data.path().to_path_buf());
+    let target = CdpTarget::Local {
+      ws_url: "ws://127.0.0.1:9/devtools/page/none".to_string(),
+    };
+    let profile = BrowserProfile {
+      id: uuid::Uuid::new_v4(),
+      name: "first upload".to_string(),
+      browser: "wayfern".to_string(),
+      version: "1.0".to_string(),
+      sync_mode: SyncMode::Regular,
+      host_os: Some("macos".to_string()),
+      ..Default::default()
+    };
+    let profile_id = profile.id.to_string();
+    pinned_profiles::pin(profile.clone(), target.clone());
+    let server = McpServer::new();
+
+    let unsynced = server.remote_launchable(&profile_id, None).await.unwrap();
+    assert_eq!(
+      unsynced.last_sync, None,
+      "without wait the launch refuses it as not synced"
+    );
+
+    let uploaded = BrowserProfile {
+      last_sync: Some(1),
+      ..profile
+    };
+    let finish = tokio::spawn(async move {
+      tokio::time::sleep(Duration::from_millis(200)).await;
+      pinned_profiles::pin(uploaded, target);
+    });
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+    let launchable = server
+      .remote_launchable(&profile_id, Some(deadline))
+      .await
+      .unwrap();
+    finish.await.unwrap();
+    pinned_profiles::unpin(&profile_id);
+    assert_eq!(
+      launchable.last_sync,
+      Some(1),
+      "the launch reads the profile after its first upload"
+    );
   }
 }

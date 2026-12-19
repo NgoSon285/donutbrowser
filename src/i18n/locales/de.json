@@ -285,7 +285,9 @@
       "reopenRunning": "Laufende Profile beim Start wieder öffnen",
       "reopenRunningDescription": "Profile, die beim Schließen von Donut liefen, starten beim nächsten Öffnen erneut.",
       "notifications": "Systembenachrichtigungen",
-      "notificationsDescription": "Während Donut im Hintergrund ist, meldet dein Betriebssystem Ereignisse wie einen fehlgeschlagenen Start oder eine Frage eines Agenten."
+      "notificationsDescription": "Während Donut im Hintergrund ist, meldet dein Betriebssystem Ereignisse wie einen fehlgeschlagenen Start oder eine Frage eines Agenten.",
+      "iconBadges": "Hinweise am App-Symbol",
+      "iconBadgesDescription": "Das Symbol im Dock, in der Taskleiste oder im Starter zeigt Fragen von Agenten, eine angehaltene Synchronisierung und den Download-Fortschritt."
     },
     "launches": {
       "title": "Starts",
@@ -346,7 +348,9 @@
       "created": "Erstellungsdatum",
       "launched": "Datum des letzten Starts",
       "state": "Profilstatus",
-      "country": "Proxy-Land"
+      "country": "Proxy-Land",
+      "noteicon": "Notizsymbol",
+      "notecolor": "Notizfarbe"
     },
     "operators": {
       "negate": "Schließt Treffer aus",
@@ -1919,6 +1923,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Ultimate",
+    "analytics": "Nur Analyse-Dienste",
     "settingsDescription": "DNS-Sperrlisten blockieren Werbung, Tracker und Malware-Domains auf Proxy-Ebene. Die Listen werden alle 12 Stunden automatisch aktualisiert.",
     "refreshAll": "Alle Listen aktualisieren",
     "refreshFailed": "Die DNS-Sperrlisten konnten nicht aktualisiert werden",
@@ -2015,7 +2020,9 @@
     "apply_one": "Auf {{count}} Profil anwenden",
     "apply_other": "Auf {{count}} Profile anwenden",
     "applied_one": "{{count}} Profil geändert",
-    "applied_other": "{{count}} Profile geändert"
+    "applied_other": "{{count}} Profile geändert",
+    "noteIcon": "Notizsymbol",
+    "noteColor": "Notizfarbe"
   },
   "templates": {
     "label": "Vorlage",
@@ -2642,6 +2649,7 @@
     "archiveExtractionFailed": "Das Archiv konnte nicht entpackt werden: {{detail}}",
     "unsupportedArchiveFormat": "Nicht unterstütztes Archivformat. Nur ZIP-Archive werden unterstützt.",
     "clearOnCloseUnavailable": "„Beim Schließen löschen“ ist für flüchtige oder passwortgeschützte Profile nicht verfügbar.",
+    "downloadFolderInvalid": "Wähle einen vollständigen Ordnerpfad.",
     "proxyAndVpnMutuallyExclusive": "Ein Profil kann entweder einen Proxy oder ein VPN verwenden, nicht beides.",
     "invalidDnsRulesJson": "Die ausgewählte Datei ist kein gültiges JSON mit DNS-Regeln.",
     "unsupportedDnsRulesFormat": "Nicht unterstütztes Regelformat: {{format}}",
@@ -2992,7 +3000,9 @@
     "agentHookNotFound": "Diese Routine hat keinen Webhook.",
     "agentHookBusy": "Zu viele Webhook-Aufrufe warten auf diese Routine.",
     "agentRoutineDisabled": "Die Routine ist aus.",
-    "agentActionCap": "Das tägliche Aktionslimit ist erreicht."
+    "agentActionCap": "Das tägliche Aktionslimit ist erreicht.",
+    "noteIconInvalid": "Dieses Notizsymbol ist nicht verfügbar.",
+    "noteColorInvalid": "Diese Notizfarbe ist nicht verfügbar."
   },
   "rail": {
     "profiles": "Profile",
@@ -3393,6 +3403,14 @@
   "clearOnClose": {
     "label": "Daten beim Schließen löschen",
     "description": "Löscht Cookies, Verlauf und Cache, wenn der Browser geschlossen wird. Erweiterungen und Lesezeichen bleiben erhalten."
+  },
+  "saveDownloads": {
+    "label": "Downloads ohne Nachfrage speichern",
+    "description": "Dateien werden ohne Speicherdialog heruntergeladen.",
+    "into": "Dateien landen ohne Speicherdialog in {{folder}}.",
+    "donutFolder": "Donuts Download-Ordner",
+    "chooseFolder": "Ordner wählen",
+    "useDonutFolder": "Donuts Ordner verwenden"
   },
   "consistencyWarning": {
     "timezoneDetail": "Der Exit-Node liegt in {{exit}}, aber der Fingerprint meldet {{fingerprint}}.",
@@ -3869,6 +3887,14 @@
     "konami": {
       "title": "Cheatcode akzeptiert",
       "description": "30 zusätzliche Donuts hinzugefügt. Sie dienen nur der Dekoration."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "Neuer Rekord: {{count}}",
+      "jackpot": "Jackpot!"
+    },
+    "barrelRoll": {
+      "label": "Mach eine Fassrolle"
     }
   },
   "trash": {
@@ -5486,6 +5512,60 @@
       "stoppedLateKept": "{{name}} war schon erstellt und konnte nicht gelöscht werden",
       "downloadFailed": "Der Wayfern-Download wurde beendet, daher wurde {{name}} nicht erstellt"
     }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Formatierung",
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "link": "Link",
+      "list": "Aufzählung"
+    },
+    "style": "Symbol und Farbe",
+    "icon": "Symbol",
+    "color": "Farbe",
+    "noIcon": "Kein Symbol",
+    "noColor": "Keine Farbe",
+    "hint": "Enter speichert. Umschalt+Enter fügt eine Zeile hinzu.",
+    "icons": {
+      "star": "Stern",
+      "flag": "Flagge",
+      "alert": "Warnung",
+      "check": "Erledigt",
+      "clock": "Uhr",
+      "dollar": "Geld",
+      "lock": "Schloss",
+      "user": "Person",
+      "bug": "Fehler",
+      "heart": "Herz",
+      "fire": "Feuer",
+      "pin": "Pin",
+      "bookmark": "Lesezeichen",
+      "key": "Schlüssel",
+      "mail": "E-Mail",
+      "phone": "Telefon",
+      "cart": "Warenkorb",
+      "ban": "Gesperrt",
+      "zap": "Blitz",
+      "info": "Info"
+    },
+    "colors": {
+      "primary": "Akzent",
+      "success": "Erfolg",
+      "warning": "Warnung",
+      "destructive": "Gefahr",
+      "chart-1": "Farbe 1",
+      "chart-2": "Farbe 2",
+      "chart-3": "Farbe 3",
+      "chart-4": "Farbe 4",
+      "chart-5": "Farbe 5"
+    }
+  },
+  "appAttention": {
+    "waiting": "Wartet auf dich: {{count}}",
+    "syncStopped": "Synchronisierung angehalten",
+    "browserQuit": "Ein Browser wurde kurz nach dem Start beendet",
+    "logoLabel": "Logo von Donut Browser: {{what}}"
   },
   "studio": {
     "reload": "Neu laden",

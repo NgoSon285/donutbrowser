@@ -285,7 +285,9 @@
       "reopenRunning": "시작할 때 실행 중이던 프로필 다시 열기",
       "reopenRunningDescription": "Donut을 닫을 때 실행 중이던 프로필이 다시 열 때 다시 시작됩니다.",
       "notifications": "시스템 알림",
-      "notificationsDescription": "Donut이 백그라운드에 있는 동안 실행 실패나 에이전트의 질문 같은 이벤트를 운영 체제가 알려 줍니다."
+      "notificationsDescription": "Donut이 백그라운드에 있는 동안 실행 실패나 에이전트의 질문 같은 이벤트를 운영 체제가 알려 줍니다.",
+      "iconBadges": "앱 아이콘 배지",
+      "iconBadgesDescription": "Dock, 작업 표시줄 또는 런처 아이콘에 에이전트의 질문, 멈춘 동기화, 다운로드 진행률이 표시됩니다."
     },
     "launches": {
       "title": "실행",
@@ -346,7 +348,9 @@
       "created": "생성 날짜",
       "launched": "마지막 실행 날짜",
       "state": "프로필 상태",
-      "country": "프록시 국가"
+      "country": "프록시 국가",
+      "noteicon": "메모 아이콘",
+      "notecolor": "메모 색상"
     },
     "operators": {
       "negate": "일치하는 항목을 제외합니다",
@@ -1919,6 +1923,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "얼티밋",
+    "analytics": "분석 도구만",
     "settingsDescription": "DNS 차단 목록은 프록시 수준에서 광고, 트래커 및 악성코드 도메인을 차단합니다. 목록은 12시간마다 자동으로 새로 고쳐집니다.",
     "refreshAll": "모든 목록 새로 고침",
     "refreshFailed": "DNS 차단 목록 새로 고침 실패",
@@ -2015,7 +2020,9 @@
     "apply_one": "프로필 {{count}}개에 적용",
     "apply_other": "프로필 {{count}}개에 적용",
     "applied_one": "프로필 {{count}}개를 변경했습니다",
-    "applied_other": "프로필 {{count}}개를 변경했습니다"
+    "applied_other": "프로필 {{count}}개를 변경했습니다",
+    "noteIcon": "메모 아이콘",
+    "noteColor": "메모 색상"
   },
   "templates": {
     "label": "템플릿",
@@ -2642,6 +2649,7 @@
     "archiveExtractionFailed": "아카이브 추출에 실패했습니다: {{detail}}",
     "unsupportedArchiveFormat": "지원되지 않는 아카이브 형식입니다. ZIP 아카이브만 지원됩니다.",
     "clearOnCloseUnavailable": "닫을 때 지우기는 임시 프로필이나 비밀번호로 보호된 프로필에서는 사용할 수 없습니다.",
+    "downloadFolderInvalid": "전체 폴더 경로를 선택하세요.",
     "proxyAndVpnMutuallyExclusive": "프로필에는 프록시 또는 VPN 중 하나만 사용할 수 있습니다.",
     "invalidDnsRulesJson": "선택한 파일이 올바른 DNS 규칙 JSON이 아닙니다.",
     "unsupportedDnsRulesFormat": "지원되지 않는 규칙 형식: {{format}}",
@@ -2992,7 +3000,9 @@
     "agentHookNotFound": "이 루틴에는 웹훅이 없습니다.",
     "agentHookBusy": "이 루틴을 기다리는 웹훅 호출이 너무 많습니다.",
     "agentRoutineDisabled": "루틴이 꺼져 있습니다.",
-    "agentActionCap": "하루 작업 한도에 도달했습니다."
+    "agentActionCap": "하루 작업 한도에 도달했습니다.",
+    "noteIconInvalid": "이 메모 아이콘은 사용할 수 없습니다.",
+    "noteColorInvalid": "이 메모 색상은 사용할 수 없습니다."
   },
   "rail": {
     "profiles": "프로필",
@@ -3393,6 +3403,14 @@
   "clearOnClose": {
     "label": "닫을 때 데이터 지우기",
     "description": "브라우저를 닫을 때 쿠키, 방문 기록, 캐시를 지웁니다. 확장 프로그램과 북마크는 유지됩니다."
+  },
+  "saveDownloads": {
+    "label": "묻지 않고 다운로드 저장",
+    "description": "저장 대화상자 없이 파일을 다운로드합니다.",
+    "into": "저장 대화상자 없이 {{folder}}에 저장합니다.",
+    "donutFolder": "Donut 다운로드 폴더",
+    "chooseFolder": "폴더 선택",
+    "useDonutFolder": "Donut 폴더 사용"
   },
   "consistencyWarning": {
     "timezoneDetail": "출구 노드는 {{exit}}에 있지만 핑거프린트는 {{fingerprint}}로 보고합니다.",
@@ -3869,6 +3887,14 @@
     "konami": {
       "title": "치트 코드가 적용되었습니다",
       "description": "도넛 30개가 추가되었습니다. 장식용입니다."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "새 기록: {{count}}",
+      "jackpot": "잭팟!"
+    },
+    "barrelRoll": {
+      "label": "배럴 롤 하기"
     }
   },
   "trash": {
@@ -5486,6 +5512,60 @@
       "stoppedLateKept": "{{name}}이(가) 이미 만들어졌고 삭제할 수 없었습니다",
       "downloadFailed": "Wayfern 다운로드가 중지되어 {{name}}이(가) 만들어지지 않았습니다"
     }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "서식",
+      "bold": "굵게",
+      "italic": "기울임꼴",
+      "link": "링크",
+      "list": "글머리 기호 목록"
+    },
+    "style": "아이콘과 색상",
+    "icon": "아이콘",
+    "color": "색상",
+    "noIcon": "아이콘 없음",
+    "noColor": "색상 없음",
+    "hint": "Enter로 저장합니다. Shift+Enter로 줄을 추가합니다.",
+    "icons": {
+      "star": "별",
+      "flag": "깃발",
+      "alert": "경고",
+      "check": "완료",
+      "clock": "시계",
+      "dollar": "돈",
+      "lock": "자물쇠",
+      "user": "사람",
+      "bug": "버그",
+      "heart": "하트",
+      "fire": "불",
+      "pin": "핀",
+      "bookmark": "북마크",
+      "key": "열쇠",
+      "mail": "메일",
+      "phone": "전화",
+      "cart": "장바구니",
+      "ban": "차단됨",
+      "zap": "번개",
+      "info": "정보"
+    },
+    "colors": {
+      "primary": "강조",
+      "success": "성공",
+      "warning": "경고",
+      "destructive": "위험",
+      "chart-1": "색상 1",
+      "chart-2": "색상 2",
+      "chart-3": "색상 3",
+      "chart-4": "색상 4",
+      "chart-5": "색상 5"
+    }
+  },
+  "appAttention": {
+    "waiting": "기다리는 항목: {{count}}",
+    "syncStopped": "동기화가 멈췄습니다",
+    "browserQuit": "브라우저가 실행 직후 종료되었습니다",
+    "logoLabel": "Donut Browser 로고: {{what}}"
   },
   "studio": {
     "reload": "새로고침",

@@ -169,10 +169,12 @@ mod api_client;
 mod api_server;
 mod app_auto_updater;
 pub mod app_dirs;
+mod app_icon;
 mod auto_updater;
 mod automation_rate_limiter;
 mod bookmark_import;
 mod browser;
+mod browser_output;
 mod browser_runner;
 mod browser_tabs;
 mod browser_version_manager;
@@ -265,12 +267,20 @@ mod cookie_bot_exit;
 mod cookie_health;
 mod cookie_manager;
 mod cookie_paste;
+mod download_behavior;
 pub mod events;
+mod human_activity;
 mod local_storage;
 mod mcp_integrations;
+mod mcp_jobs;
+mod mcp_policy;
+mod mcp_redact;
 mod mcp_remote;
+mod mcp_secrets;
 mod mcp_server;
+mod mcp_tab_scope;
 mod mcp_toolsets;
+mod mcp_transfer;
 mod mcp_views;
 mod navigation_watch;
 mod network_capture;
@@ -1680,6 +1690,7 @@ async fn import_vpn_config(
           });
         }
       }
+      let _ = events::emit("vpn-configs-changed", ());
       Ok(vpn::VpnImportResult {
         success: true,
         vpn_id: Some(config.id),
@@ -1811,6 +1822,7 @@ async fn create_vpn_config_manual(
     }
   }
 
+  let _ = events::emit("vpn-configs-changed", ());
   Ok(config)
 }
 
@@ -1840,6 +1852,7 @@ async fn update_vpn_config(
     }
   }
 
+  let _ = events::emit("vpn-configs-changed", ());
   Ok(config)
 }
 
@@ -2101,6 +2114,8 @@ async fn generate_sample_fingerprint(
     group_id: None,
     tags: Vec::new(),
     note: None,
+    note_icon: None,
+    note_color: None,
     window_color: None,
     sync_mode: crate::profile::types::SyncMode::Disabled,
     encryption_salt: None,
@@ -2113,6 +2128,7 @@ async fn generate_sample_fingerprint(
     created_by_id: None,
     created_by_email: None,
     dns_blocklist: None,
+    save_downloads: None,
     dns_server: None,
     status_id: None,
     start_urls: Vec::new(),
@@ -2554,6 +2570,9 @@ pub fn run_with_builder(
       .max_file_size(5 * 1024 * 1024)
       .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(10))
       .level(log::LevelFilter::Info)
+      // The D-Bus client logs every handshake step at info.
+      .level_for("zbus", log::LevelFilter::Warn)
+      .level_for("tracing::span", log::LevelFilter::Warn)
       .format(|out, message, record| {
         use chrono::Local;
         let now = Local::now();
@@ -2562,6 +2581,16 @@ pub fn run_with_builder(
           now.format("%Y-%m-%d %H:%M:%S"),
           now.timestamp_subsec_millis()
         );
+        if crate::mcp_secrets::any_held() {
+          let message = message.to_string();
+          return out.finish(format_args!(
+            "[{}][{}][{}] {}",
+            timestamp,
+            short_log_target(record.target()),
+            record.level(),
+            crate::mcp_secrets::scrub_text(&message)
+          ));
+        }
         out.finish(format_args!(
           "[{}][{}][{}] {}",
           timestamp,
@@ -3142,6 +3171,14 @@ pub fn run_with_builder(
 
       // Files staged for an agent's upload are kept until the browser stops.
       crate::agent_uploads::clear_all();
+      crate::mcp_transfer::sweep_received();
+      tauri::async_runtime::spawn(async {
+        // After sign-in and sync settings load, as other startup sync work.
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        crate::mcp_server::McpServer::instance()
+          .sweep_scratch_profiles()
+          .await;
+      });
 
       // A temporary profile is destroyed when its browser stops. One that
       // outlived a crash has nothing left to stop it, so startup does.
@@ -3586,6 +3623,7 @@ pub fn run_with_builder(
       update_profile_tags,
       update_profile_note,
       update_profile_clear_on_close,
+      download_behavior::set_profile_save_downloads,
       update_profile_launch_hook,
       update_profile_window_color,
       update_profile_proxy_bypass_rules,
@@ -3626,6 +3664,7 @@ pub fn run_with_builder(
       get_app_settings,
       settings_manager::set_interface_zoom,
       main_window::main_window_ready,
+      app_icon::set_app_icon_state,
       save_app_settings,
       read_log_files,
       log_viewer::read_app_log,

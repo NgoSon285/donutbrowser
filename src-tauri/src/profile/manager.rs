@@ -479,6 +479,8 @@ impl ProfileManager {
           group_id: group_id.clone(),
           tags: Vec::new(),
           note: None,
+          note_icon: None,
+          note_color: None,
           window_color: None,
           sync_mode: SyncMode::Disabled,
           encryption_salt: None,
@@ -491,6 +493,7 @@ impl ProfileManager {
           created_by_id: None,
           created_by_email: None,
           dns_blocklist: None,
+          save_downloads: None,
           dns_server: None,
           status_id: None,
           start_urls: Vec::new(),
@@ -595,6 +598,8 @@ impl ProfileManager {
       group_id: group_id.clone(),
       tags: Vec::new(),
       note: None,
+      note_icon: None,
+      note_color: None,
       // A random-looking pastel derived from the (random) profile id, so every
       // new profile gets a distinct, stable window color it can later override.
       window_color: Some(crate::wayfern_manager::derive_profile_color(&profile_id)),
@@ -609,6 +614,7 @@ impl ProfileManager {
       created_by_id: None,
       created_by_email: None,
       dns_blocklist,
+      save_downloads: None,
       dns_server,
       status_id: None,
       start_urls: Vec::new(),
@@ -1344,16 +1350,17 @@ impl ProfileManager {
     Ok(profile)
   }
 
+  /// Sets the note's text, icon and color together. Saving the same note
+  /// again is no edit.
   pub fn update_profile_note(
     &self,
-    _app_handle: &tauri::AppHandle,
     profile_id: &str,
-    note: Option<String>,
+    note: super::note::ProfileNote,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
     let mut profile = self.find_profile(profile_id)?;
-
-    // Update note (trim whitespace, set to None if empty)
-    profile.note = note.map(|n| n.trim().to_string()).filter(|n| !n.is_empty());
+    if !note.apply_to(&mut profile) {
+      return Ok(profile);
+    }
     profile.updated_at = Some(crate::proxy_manager::now_secs());
 
     // Save profile
@@ -1367,6 +1374,48 @@ impl ProfileManager {
       log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
     }
 
+    Ok(profile)
+  }
+
+  /// Downloads save without asking, keeping a folder chosen earlier, or ask
+  /// again. A browser running here takes the change at once.
+  pub fn update_profile_save_downloads(
+    &self,
+    profile_id: &str,
+    save: bool,
+    folder: Option<Option<String>>,
+  ) -> Result<BrowserProfile, Box<dyn std::error::Error>> {
+    let mut profile = self.find_profile(profile_id)?;
+    profile.save_downloads = match (save, profile.save_downloads.take()) {
+      (false, _) => None,
+      (true, kept) => {
+        let mut choice = kept.unwrap_or_default();
+        if let Some(folder) = folder {
+          choice.folder = folder
+            .map(|folder| folder.trim().to_string())
+            .filter(|folder| !folder.is_empty());
+        }
+        Some(choice)
+      }
+    };
+    profile.updated_at = Some(crate::proxy_manager::now_secs());
+    self.save_profile(&profile)?;
+    crate::sync::queue_profile_sync_if_eligible(&profile);
+    report_team_edit(&profile, "profile.update", &["save_downloads"]);
+    if let Err(e) = events::emit_empty("profiles-changed") {
+      log::warn!("Event emit failed event=profiles-changed err=\"{e}\"");
+    }
+    if profile.process_id.is_some() {
+      let running = profile.clone();
+      tokio::spawn(async move {
+        match crate::download_behavior::folder_of(&running) {
+          Some(folder) => {
+            crate::download_behavior::enable(&running, folder).await;
+          }
+          None => crate::download_behavior::disable(&running.id.to_string()),
+        }
+      });
+    }
     Ok(profile)
   }
 
@@ -1922,6 +1971,8 @@ impl ProfileManager {
       group_id: source.group_id,
       tags: source.tags,
       note: source.note,
+      note_icon: source.note_icon,
+      note_color: source.note_color,
       window_color: source.window_color,
       sync_mode: SyncMode::Disabled,
       encryption_salt: None,
@@ -1934,6 +1985,7 @@ impl ProfileManager {
       created_by_id: None,
       created_by_email: None,
       dns_blocklist: source.dns_blocklist,
+      save_downloads: source.save_downloads.clone(),
       dns_server: source.dns_server,
       status_id: source.status_id,
       start_urls: source.start_urls,
@@ -3151,16 +3203,19 @@ pub async fn update_profile_tags(
   .await
 }
 
+/// The whole note: what is left out or empty is cleared.
 #[tauri::command]
 pub async fn update_profile_note(
-  app_handle: tauri::AppHandle,
   profile_id: String,
   note: Option<String>,
+  note_icon: Option<String>,
+  note_color: Option<String>,
 ) -> Result<BrowserProfile, String> {
+  let note = super::note::ProfileNote::checked(note, note_icon, note_color)?;
   edit_off_main_thread(move || {
     ProfileManager::instance()
-      .update_profile_note(&app_handle, &profile_id, note)
-      .map_err(|e| format!("Failed to update profile note: {e}"))
+      .update_profile_note(&profile_id, note)
+      .map_err(|e| crate::wrap_backend_error(e, "Failed to update profile note"))
   })
   .await
 }

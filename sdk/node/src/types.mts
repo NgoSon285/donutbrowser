@@ -35,6 +35,16 @@ export interface ApiProfile {
   release_type: string;
   group_id?: string | null;
   tags: string[];
+  /** Markdown subset: `**bold**`, `*italic*`, links, line breaks, `- ` lists. */
+  note?: string | null;
+  /**
+   * `star`, `flag`, `alert`, `check`, `clock`, `dollar`, `lock`, `user`,
+   * `bug`, `heart`, `fire`, `pin`, `bookmark`, `key`, `mail`, `phone`,
+   * `cart`, `ban`, `zap` or `info`.
+   */
+  note_icon?: string | null;
+  /** `primary`, `success`, `warning`, `destructive` or `chart-1` to `chart-5`. */
+  note_color?: string | null;
   is_running: boolean;
   proxy_bypass_rules: string[];
   vpn_id?: string | null;
@@ -111,6 +121,8 @@ export interface ProfilePatch {
   tags_add?: string[];
   tags_remove?: string[];
   note?: string | null;
+  note_icon?: string | null;
+  note_color?: string | null;
   group_id?: string | null;
   extension_group_id?: string | null;
   /** `light`, `normal`, `pro`, `pro_plus`, `ultimate`, `custom`, or `null`. */
@@ -789,9 +801,10 @@ export interface AgentTyping {
   engine: Engine;
   match: LocatorCandidate;
   /**
-   * The field was read back and holds the text. False only for a field whose
-   * value is not the typed text (a date or colour picker); a field that does
-   * not hold the text fails with `TYPE_NOT_APPLIED`.
+   * The field was read back and holds the text. False for a field whose value
+   * is not the typed text (a date or colour picker), and when the page
+   * navigated; a field that does not hold the text fails with
+   * `TYPE_NOT_APPLIED`.
    */
   verified: boolean;
   /**
@@ -799,6 +812,11 @@ export interface AgentTyping {
    * (after that keyboard did not reach a background tab), or all at once.
    */
   typed_with: "browser_keyboard" | "key_events" | "inserted";
+  /**
+   * The page navigated or reloaded once the keys were sent (a submit on
+   * Enter), so the field was not read back.
+   */
+  navigated: boolean;
 }
 
 /** What a press and hold did. Note the snake_case body and the `match` key. */

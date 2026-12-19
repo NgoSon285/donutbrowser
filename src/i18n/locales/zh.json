@@ -285,7 +285,9 @@
       "reopenRunning": "启动时重新打开运行中的配置文件",
       "reopenRunningDescription": "Donut 关闭时正在运行的配置文件会在它打开时再次启动。",
       "notifications": "系统通知",
-      "notificationsDescription": "Donut 在后台时，操作系统会通知你启动失败或代理提问等事件。"
+      "notificationsDescription": "Donut 在后台时，操作系统会通知你启动失败或代理提问等事件。",
+      "iconBadges": "应用图标徽章",
+      "iconBadgesDescription": "程序坞、任务栏或启动器图标会显示代理的提问、已停止的同步和下载进度。"
     },
     "launches": {
       "title": "启动",
@@ -346,7 +348,9 @@
       "created": "创建日期",
       "launched": "上次启动日期",
       "state": "配置文件状态",
-      "country": "代理国家/地区"
+      "country": "代理国家/地区",
+      "noteicon": "备注图标",
+      "notecolor": "备注颜色"
     },
     "operators": {
       "negate": "排除匹配的结果",
@@ -1919,6 +1923,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "终极",
+    "analytics": "仅分析服务",
     "settingsDescription": "DNS 拦截列表在代理级别拦截广告、跟踪器和恶意软件域名。列表每 12 小时自动刷新一次。",
     "refreshAll": "刷新所有列表",
     "refreshFailed": "刷新 DNS 拦截列表失败",
@@ -2015,7 +2020,9 @@
     "apply_one": "应用到 {{count}} 个配置文件",
     "apply_other": "应用到 {{count}} 个配置文件",
     "applied_one": "已更改 {{count}} 个配置文件",
-    "applied_other": "已更改 {{count}} 个配置文件"
+    "applied_other": "已更改 {{count}} 个配置文件",
+    "noteIcon": "备注图标",
+    "noteColor": "备注颜色"
   },
   "templates": {
     "label": "模板",
@@ -2642,6 +2649,7 @@
     "archiveExtractionFailed": "解压压缩包失败：{{detail}}",
     "unsupportedArchiveFormat": "不支持的压缩包格式。仅支持 ZIP 压缩包。",
     "clearOnCloseUnavailable": "关闭时清除功能不适用于临时配置文件或受密码保护的配置文件。",
+    "downloadFolderInvalid": "请选择完整的文件夹路径。",
     "proxyAndVpnMutuallyExclusive": "配置文件只能使用代理或 VPN，不能同时使用两者。",
     "invalidDnsRulesJson": "所选文件不是有效的 DNS 规则 JSON。",
     "unsupportedDnsRulesFormat": "不支持的规则格式：{{format}}",
@@ -2992,7 +3000,9 @@
     "agentHookNotFound": "此例程没有 Webhook。",
     "agentHookBusy": "等待此例程的 Webhook 调用过多。",
     "agentRoutineDisabled": "例程已关闭。",
-    "agentActionCap": "已达到每日操作上限。"
+    "agentActionCap": "已达到每日操作上限。",
+    "noteIconInvalid": "此备注图标不可用。",
+    "noteColorInvalid": "此备注颜色不可用。"
   },
   "rail": {
     "profiles": "配置文件",
@@ -3393,6 +3403,14 @@
   "clearOnClose": {
     "label": "关闭时清除数据",
     "description": "浏览器关闭时清除 Cookie、历史记录和缓存。扩展和书签将被保留。"
+  },
+  "saveDownloads": {
+    "label": "下载时不询问保存位置",
+    "description": "文件下载时不显示保存对话框。",
+    "into": "文件不显示保存对话框，直接保存到 {{folder}}。",
+    "donutFolder": "Donut 的下载文件夹",
+    "chooseFolder": "选择文件夹",
+    "useDonutFolder": "使用 Donut 的文件夹"
   },
   "consistencyWarning": {
     "timezoneDetail": "出口节点位于 {{exit}},但指纹报告为 {{fingerprint}}。",
@@ -3869,6 +3887,14 @@
     "konami": {
       "title": "作弊码已生效",
       "description": "已额外添加 30 个甜甜圈。仅供观赏。"
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "新纪录：{{count}}",
+      "jackpot": "大奖！"
+    },
+    "barrelRoll": {
+      "label": "来个桶滚"
     }
   },
   "trash": {
@@ -5486,6 +5512,60 @@
       "stoppedLateKept": "{{name}} 已创建，且无法删除",
       "downloadFailed": "Wayfern 下载已停止，因此 {{name}} 未创建"
     }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "格式",
+      "bold": "粗体",
+      "italic": "斜体",
+      "link": "链接",
+      "list": "项目符号列表"
+    },
+    "style": "图标和颜色",
+    "icon": "图标",
+    "color": "颜色",
+    "noIcon": "无图标",
+    "noColor": "无颜色",
+    "hint": "按 Enter 保存。按 Shift+Enter 换行。",
+    "icons": {
+      "star": "星标",
+      "flag": "旗帜",
+      "alert": "警告",
+      "check": "完成",
+      "clock": "时钟",
+      "dollar": "金钱",
+      "lock": "锁",
+      "user": "人员",
+      "bug": "缺陷",
+      "heart": "爱心",
+      "fire": "火焰",
+      "pin": "图钉",
+      "bookmark": "书签",
+      "key": "钥匙",
+      "mail": "邮件",
+      "phone": "电话",
+      "cart": "购物车",
+      "ban": "已封禁",
+      "zap": "闪电",
+      "info": "信息"
+    },
+    "colors": {
+      "primary": "强调色",
+      "success": "成功",
+      "warning": "警告",
+      "destructive": "危险",
+      "chart-1": "颜色 1",
+      "chart-2": "颜色 2",
+      "chart-3": "颜色 3",
+      "chart-4": "颜色 4",
+      "chart-5": "颜色 5"
+    }
+  },
+  "appAttention": {
+    "waiting": "等待你处理：{{count}}",
+    "syncStopped": "同步已停止",
+    "browserQuit": "浏览器启动后不久就关闭了",
+    "logoLabel": "Donut Browser 标识：{{what}}"
   },
   "studio": {
     "reload": "重新加载",

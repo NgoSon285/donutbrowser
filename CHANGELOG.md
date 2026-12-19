@@ -1,6 +1,50 @@
 # Changelog
 
 
+## v0.38.0 (2026-12-12)
+
+### Features
+
+- extract items by schema
+- save downloads, DNS
+- agent redact, fetch
+- agent jobs, activity
+- agent transfers, tabs
+
+### Bug Fixes
+
+- say why items failed
+
+### Maintenance
+
+- chore: version bump
+- test: two analytics domains
+- test: UDP and DNS counts
+- chore: update flake.nix for v0.37.3 [skip ci] (#734)
+
+
+## v0.37.3 (2026-12-10)
+
+### Features
+
+- UDP via HTTP proxies
+
+### Bug Fixes
+
+- resume slow downloads
+- Linux Wayfern installs
+- renew sync tokens
+- no flicker on launch
+- pace failing UDP reads
+- normal worker priority
+
+### Maintenance
+
+- chore: version bump
+- test: Linux launch args check
+- chore: update flake.nix for v0.37.2 [skip ci] (#731)
+
+
 ## v0.37.2 (2026-12-08)
 
 ### Features

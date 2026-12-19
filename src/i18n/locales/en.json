@@ -285,7 +285,9 @@
       "reopenRunning": "Reopen running profiles at start",
       "reopenRunningDescription": "Profiles that were running when Donut closed start again when it opens.",
       "notifications": "System notifications",
-      "notificationsDescription": "While Donut is in the background, your operating system tells you about events such as a failed launch or a question from an agent."
+      "notificationsDescription": "While Donut is in the background, your operating system tells you about events such as a failed launch or a question from an agent.",
+      "iconBadges": "Badges on the app icon",
+      "iconBadgesDescription": "The Dock, taskbar or launcher icon shows questions from agents, a stopped sync and download progress."
     },
     "launches": {
       "title": "Launches",
@@ -346,7 +348,9 @@
       "created": "Creation date",
       "launched": "Last launch date",
       "state": "Profile status",
-      "country": "Proxy country"
+      "country": "Proxy country",
+      "noteicon": "Note icon",
+      "notecolor": "Note color"
     },
     "operators": {
       "negate": "Excludes what matches",
@@ -1919,6 +1923,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Ultimate",
+    "analytics": "Analytics only",
     "settingsDescription": "DNS blocklists block ads, trackers, and malware domains at the proxy level. Lists are automatically refreshed every 12 hours.",
     "refreshAll": "Refresh All Lists",
     "refreshFailed": "Could not refresh DNS blocklists",
@@ -2015,7 +2020,9 @@
     "apply_one": "Apply to {{count}} profile",
     "apply_other": "Apply to {{count}} profiles",
     "applied_one": "Changed {{count}} profile",
-    "applied_other": "Changed {{count}} profiles"
+    "applied_other": "Changed {{count}} profiles",
+    "noteIcon": "Note icon",
+    "noteColor": "Note color"
   },
   "templates": {
     "label": "Template",
@@ -2642,6 +2649,7 @@
     "archiveExtractionFailed": "Could not extract the archive: {{detail}}",
     "unsupportedArchiveFormat": "Unsupported archive format. Only ZIP archives are supported.",
     "clearOnCloseUnavailable": "Clear-on-close isn't available for ephemeral or password-protected profiles.",
+    "downloadFolderInvalid": "Choose a full folder path.",
     "proxyAndVpnMutuallyExclusive": "A profile can use either a proxy or a VPN, not both.",
     "invalidDnsRulesJson": "The selected file isn't valid DNS rules JSON.",
     "unsupportedDnsRulesFormat": "Unsupported rules format: {{format}}",
@@ -2992,7 +3000,9 @@
     "agentHookNotFound": "This routine has no webhook.",
     "agentHookBusy": "Too many webhook calls wait for this routine.",
     "agentRoutineDisabled": "The routine is off.",
-    "agentActionCap": "The daily action cap was reached."
+    "agentActionCap": "The daily action cap was reached.",
+    "noteIconInvalid": "This note icon is not available.",
+    "noteColorInvalid": "This note color is not available."
   },
   "rail": {
     "profiles": "Profiles",
@@ -3393,6 +3403,14 @@
   "clearOnClose": {
     "label": "Clear data on close",
     "description": "Wipe cookies, history and cache when the browser closes. Extensions and bookmarks are kept."
+  },
+  "saveDownloads": {
+    "label": "Save downloads without asking",
+    "description": "Files download without a save dialog.",
+    "into": "Files go to {{folder}} without a save dialog.",
+    "donutFolder": "Donut's downloads folder",
+    "chooseFolder": "Choose folder",
+    "useDonutFolder": "Use Donut's folder"
   },
   "consistencyWarning": {
     "timezoneDetail": "Exit node is in {{exit}} but the fingerprint reports {{fingerprint}}.",
@@ -3869,6 +3887,14 @@
     "konami": {
       "title": "Cheat code accepted",
       "description": "30 extra donuts added. They are decorative."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "New best: {{count}}",
+      "jackpot": "Jackpot!"
+    },
+    "barrelRoll": {
+      "label": "Do a barrel roll"
     }
   },
   "trash": {
@@ -5486,6 +5512,60 @@
       "stoppedLateKept": "{{name}} was already made and could not be deleted",
       "downloadFailed": "The Wayfern download stopped, so {{name}} was not created"
     }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "link": "Link",
+      "list": "Bulleted list"
+    },
+    "style": "Icon and color",
+    "icon": "Icon",
+    "color": "Color",
+    "noIcon": "No icon",
+    "noColor": "No color",
+    "hint": "Enter saves. Shift+Enter adds a line.",
+    "icons": {
+      "star": "Star",
+      "flag": "Flag",
+      "alert": "Warning",
+      "check": "Done",
+      "clock": "Clock",
+      "dollar": "Money",
+      "lock": "Lock",
+      "user": "Person",
+      "bug": "Bug",
+      "heart": "Heart",
+      "fire": "Fire",
+      "pin": "Pin",
+      "bookmark": "Bookmark",
+      "key": "Key",
+      "mail": "Mail",
+      "phone": "Phone",
+      "cart": "Cart",
+      "ban": "Blocked",
+      "zap": "Lightning",
+      "info": "Info"
+    },
+    "colors": {
+      "primary": "Accent",
+      "success": "Success",
+      "warning": "Warning",
+      "destructive": "Danger",
+      "chart-1": "Color 1",
+      "chart-2": "Color 2",
+      "chart-3": "Color 3",
+      "chart-4": "Color 4",
+      "chart-5": "Color 5"
+    }
+  },
+  "appAttention": {
+    "waiting": "Waiting for you: {{count}}",
+    "syncStopped": "Sync stopped",
+    "browserQuit": "A browser closed soon after launch",
+    "logoLabel": "Donut Browser logo: {{what}}"
   },
   "studio": {
     "reload": "Reload",

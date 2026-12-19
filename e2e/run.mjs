@@ -32,6 +32,7 @@ import {
   extensionCrx3,
   mcpDialogsPage,
   mcpFormsPage,
+  mcpItemsPage,
 } from "./lib/fixtures.mjs";
 import { DRIVER_COMMAND_TIMEOUT_SECONDS } from "./lib/limits.mjs";
 
@@ -437,6 +438,30 @@ function startFixtureServer(geoIpFixture, geoIpAsnFixture) {
       response.end(body);
       return;
     }
+    if (url.pathname === "/dns/analytics.txt") {
+      // The analytics tier reads a tracker list grouped by category.
+      response.writeHead(200, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      });
+      response.end(
+        JSON.stringify({
+          categories: {
+            Analytics: [
+              {
+                Stats: {
+                  "https://stats.e2e.invalid/": [
+                    "stats.e2e.invalid",
+                    "metrics.e2e.invalid",
+                  ],
+                },
+              },
+            ],
+          },
+        }),
+      );
+      return;
+    }
     if (url.pathname.startsWith("/dns/")) {
       response.writeHead(200, {
         "content-type": "text/plain; charset=utf-8",
@@ -477,6 +502,14 @@ function startFixtureServer(geoIpFixture, geoIpAsnFixture) {
         "cache-control": "no-store",
       });
       response.end(mcpFormsPage());
+      return;
+    }
+    if (url.pathname === "/mcp-items") {
+      response.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+      });
+      response.end(mcpItemsPage());
       return;
     }
     if (url.pathname === "/mcp-dialogs") {

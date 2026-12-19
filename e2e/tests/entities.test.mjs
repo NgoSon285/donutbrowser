@@ -183,7 +183,7 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
       const doomed = await app.invoke("create_stored_proxy", {
         name: "Trail Owner",
         proxySettings: {
-          proxy_type: "http",
+          proxy_type: "socks4",
           host: "127.0.0.1",
           port: 9,
           username: null,
@@ -198,8 +198,8 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         proxyId: doomed.id,
       });
       assert.equal(doomedTrail.length, 1);
-      // An HTTP proxy cannot carry a datagram at all, which is answered from
-      // the protocol without dialling anything.
+      // SOCKS4 cannot carry a datagram at all, which is answered from the
+      // protocol without dialling anything.
       assert.equal(doomedTrail[0].udp, "no");
       await app.invoke("delete_stored_proxy", { proxyId: doomed.id });
       assert.deepEqual(
@@ -332,6 +332,41 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         profileId: profile.id,
         tags: ["alpha", "automation"],
       });
+      assert.match(
+        await app.invokeError("update_profile_note", {
+          profileId: profile.id,
+          note: "kept?",
+          noteIcon: "rocket",
+          noteColor: null,
+        }),
+        /NOTE_ICON_INVALID/,
+      );
+      assert.match(
+        await app.invokeError("update_profile_note", {
+          profileId: profile.id,
+          note: "kept?",
+          noteIcon: null,
+          noteColor: "#ff0000",
+        }),
+        /NOTE_COLOR_INVALID/,
+      );
+      const noted = await app.invoke("update_profile_note", {
+        profileId: profile.id,
+        note: "  **Extensive** E2E metadata\n- one  ",
+        noteIcon: "Flag",
+        noteColor: "destructive",
+      });
+      assert.equal(noted.note, "**Extensive** E2E metadata\n- one");
+      assert.equal(noted.note_icon, "flag");
+      assert.equal(noted.note_color, "destructive");
+      const notedAt = noted.updated_at;
+      const again = await app.invoke("update_profile_note", {
+        profileId: profile.id,
+        note: "**Extensive** E2E metadata\n- one",
+        noteIcon: "flag",
+        noteColor: "destructive",
+      });
+      assert.equal(again.updated_at, notedAt, "the same note is no edit");
       await app.invoke("update_profile_note", {
         profileId: profile.id,
         note: "Extensive E2E metadata",
@@ -501,11 +536,36 @@ test("profile, group, proxy, tag, metadata, clone, and bulk-delete lifecycle", a
         profileId: profile.id,
         clearOnClose: true,
       });
+      assert.match(
+        await app.invokeError("set_profile_save_downloads", {
+          profileId: profile.id,
+          save: true,
+          folder: "relative/folder",
+        }),
+        /DOWNLOAD_FOLDER_INVALID/,
+      );
+      const saving = await app.invoke("set_profile_save_downloads", {
+        profileId: profile.id,
+        save: true,
+        folder: null,
+      });
+      assert.deepEqual(saving.save_downloads, {});
+      const asking = await app.invoke("set_profile_save_downloads", {
+        profileId: profile.id,
+        save: false,
+        folder: null,
+      });
+      assert.equal(asking.save_downloads, undefined);
 
       const profiles = await app.invoke("list_browser_profiles");
       const changed = profiles.find((item) => item.id === profile.id);
       assert.deepEqual(changed.tags, ["alpha", "automation"]);
       assert.equal(changed.note, "Extensive E2E metadata");
+      assert.equal(
+        changed.note_icon ?? null,
+        null,
+        "the whole note is set at once",
+      );
       assert.equal(changed.window_color, "#123456");
       assert.equal(changed.group_id, group.id);
       assert.deepEqual(changed.proxy_bypass_rules, [
@@ -1231,7 +1291,7 @@ test("extensions, extension groups, VPN storage, DNS rules, and event-backed ass
     assert.ok(importedDns.allow_domains.includes("allowed.example"));
     await app.invoke("refresh_dns_blocklists");
     const blocklistStatus = await app.invoke("get_dns_blocklist_cache_status");
-    assert.equal(blocklistStatus.length, 5);
+    assert.equal(blocklistStatus.length, 6);
     assert.ok(
       blocklistStatus.every(
         (entry) => entry.is_cached && entry.is_fresh && entry.entry_count === 2,
@@ -1834,6 +1894,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       [{ dns_blocklist: "everything" }, /DNS_BLOCKLIST_INVALID/],
       [{ start_urls: ["file:///etc/passwd"] }, /START_URL_INVALID/],
       [{ note: "kept?", nickname: "unknown field" }, /nickname/],
+      [{ note_icon: "rocket" }, /NOTE_ICON_INVALID/],
+      [{ note_color: "plaid" }, /NOTE_COLOR_INVALID/],
     ]) {
       assert.match(
         await app.invokeError("bulk_update_profiles", {
@@ -1861,6 +1923,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
           status_id: status.id,
           tags_add: ["bulk", "shop"],
           note: "  Bulk note  ",
+          note_icon: "star",
+          note_color: "chart-2",
           group_id: group.id,
           start_urls: ["shop.example"],
           dns_blocklist: "light",
@@ -1876,6 +1940,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       assert.equal(profile.status_id, status.id);
       assert.deepEqual(profile.tags, ["bulk", "shop"]);
       assert.equal(profile.note, "Bulk note");
+      assert.equal(profile.note_icon, "star");
+      assert.equal(profile.note_color, "chart-2");
       assert.equal(profile.group_id, group.id);
       assert.deepEqual(profile.start_urls, ["https://shop.example/"]);
       assert.equal(profile.dns_blocklist, "light");
@@ -1907,6 +1973,7 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
         patch: {
           tags_remove: ["shop"],
           note: null,
+          note_icon: null,
           group_id: null,
           new_device: true,
         },
@@ -1918,6 +1985,8 @@ test("bulk edit changes only the ticked settings, checks every value first, and 
       const profile = profiles.get(id);
       assert.deepEqual(profile.tags, ["bulk"]);
       assert.equal(profile.note ?? null, null);
+      assert.equal(profile.note_icon ?? null, null);
+      assert.equal(profile.note_color, "chart-2", "left out means kept");
       assert.equal(profile.group_id ?? null, null);
       assert.equal(profile.status_id, status.id, "left out means kept");
       assert.equal(profile.wayfern_config.identity_id ?? null, null);

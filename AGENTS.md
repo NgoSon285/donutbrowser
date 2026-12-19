@@ -40,7 +40,8 @@ donutbrowser/
 │   │   ├── entity-page.tsx            # Proxy/VPN/group/extension page parts: page and row actions, kind badges, sync and check cells
 │   │   ├── entity-empty-state.tsx     # Empty states of those pages, with their scenes
 │   │   ├── profile-search-input.tsx   # Profile search with ghost-text completion and suggestions
-│   │   ├── profile-table/            # Profile table parts: launch control, traffic cell and snapshots, row menu, column fit, Agent column and its activity store
+│   │   ├── profile-table/            # Profile table parts: launch control, traffic cell and snapshots, row menu, column fit, Note cell, Agent column and its activity store
+│   │   ├── profile-note/             # Profile notes: the drawn Markdown subset, the editor popover (table cell and Profile info), icon and color pickers; format and toolbar edits in lib/note-format.ts
 │   │   ├── settings/                 # Settings page parts: rows, choice cards, theme previews, sounds, autosave
 │   │   ├── feature-clip.tsx          # Recordings of the app (public/clips) for tips and onboarding
 │   │   ├── agent-chat/               # Agent page: chats, composer, sidebar, templates gallery (catalog in lib/agent-templates.ts)
@@ -48,14 +49,14 @@ donutbrowser/
 │   ├── hooks/                        # Event-driven React hooks, table preferences, filtering, and keyboard controls
 │   ├── i18n/locales/                 # Translations (de, en, es, fr, ja, ko, pt, ru, tr, vi, zh); English is bundled, the rest load on demand
 │   ├── generated/                    # Build-generated third-party license inventory
-│   ├── lib/                          # Utilities (themes, toast, browser-utils, ui-sounds, schedules, team-activity, coach-mark placement, profile-list-store, agent-templates)
+│   ├── lib/                          # Utilities (themes, toast, browser-utils, ui-sounds, schedules, team-activity, coach-mark placement, profile-list-store, agent-templates, app-attention: what the app icon and the logo say)
 │   └── types.ts                      # Shared TypeScript interfaces
 ├── src-tauri/                        # Rust backend (Tauri)
 │   ├── src/
 │   │   ├── lib.rs                    # Tauri command registration (100+ commands)
 │   │   ├── browser_runner.rs         # Profile launch/kill orchestration
 │   │   ├── browser.rs               # Browser trait & launch logic
-│   │   ├── profile/                  # Profile CRUD (manager.rs, types.rs), bulk-edit patch (patch.rs), trash
+│   │   ├── profile/                  # Profile CRUD (manager.rs, types.rs), bulk-edit patch (patch.rs), note icon and color (note.rs), trash
 │   │   ├── proxy_manager.rs         # Proxy lifecycle, connection testing, per-proxy check history
 │   │   ├── proxy_udp.rs             # UDP probe (yes/ipv6/no/unknown): STUN through SOCKS5 UDP ASSOCIATE or a bound CONNECT-UDP session
 │   │   ├── connect_udp/             # UDP through HTTP proxies (bound CONNECT-UDP, RFC 9298): capsules, h1/h2 upstream sessions, the browser's requests on the worker's SOCKS5 port
@@ -93,6 +94,7 @@ donutbrowser/
 │   │   ├── portable_update.rs      # Portable Windows ZIP self-update: staged in .update/, files swapped at restart
 │   │   ├── settings_manager.rs     # App settings persistence (atomic writes), tips + paid-welcome state
 │   │   ├── main_window.rs          # Main window launch: themed first paint, hidden until the page is ready (macOS, Windows)
+│   │   ├── app_icon.rs             # The app's own icon as a status surface: Dock badge, Windows overlay, Linux launcher entry, progress bar, attention
 │   │   ├── system_proxy.rs         # The OS proxy Donut's own requests use; named in the error when it is unreachable
 │   │   ├── vault.rs                # Per-install key that seals local secrets; opens legacy build-password seals once
 │   │   ├── cookie_manager.rs       # Cookie import/export

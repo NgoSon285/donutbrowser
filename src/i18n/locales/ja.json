@@ -285,7 +285,9 @@
       "reopenRunning": "起動時に実行中だったプロファイルを再度開く",
       "reopenRunningDescription": "Donut を閉じたときに実行中だったプロファイルが、次に開いたときに再び起動します。",
       "notifications": "システム通知",
-      "notificationsDescription": "Donut がバックグラウンドにある間、起動の失敗やエージェントからの質問などを OS が通知します。"
+      "notificationsDescription": "Donut がバックグラウンドにある間、起動の失敗やエージェントからの質問などを OS が通知します。",
+      "iconBadges": "アプリアイコンのバッジ",
+      "iconBadgesDescription": "Dock、タスクバー、ランチャーのアイコンに、エージェントからの質問、停止した同期、ダウンロードの進行状況を表示します。"
     },
     "launches": {
       "title": "起動",
@@ -346,7 +348,9 @@
       "created": "作成日",
       "launched": "最終起動日",
       "state": "プロファイルのステータス",
-      "country": "プロキシの国"
+      "country": "プロキシの国",
+      "noteicon": "メモのアイコン",
+      "notecolor": "メモの色"
     },
     "operators": {
       "negate": "一致するものを除外します",
@@ -1919,6 +1923,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "アルティメット",
+    "analytics": "アナリティクスのみ",
     "settingsDescription": "DNSブロックリストは、プロキシレベルで広告、トラッカー、マルウェアドメインをブロックします。リストは12時間ごとに自動的に更新されます。",
     "refreshAll": "すべてのリストを更新",
     "refreshFailed": "DNSブロックリストの更新に失敗しました",
@@ -2015,7 +2020,9 @@
     "apply_one": "{{count}} 件のプロファイルに適用",
     "apply_other": "{{count}} 件のプロファイルに適用",
     "applied_one": "{{count}} 件のプロファイルを変更しました",
-    "applied_other": "{{count}} 件のプロファイルを変更しました"
+    "applied_other": "{{count}} 件のプロファイルを変更しました",
+    "noteIcon": "メモのアイコン",
+    "noteColor": "メモの色"
   },
   "templates": {
     "label": "テンプレート",
@@ -2642,6 +2649,7 @@
     "archiveExtractionFailed": "アーカイブの展開に失敗しました：{{detail}}",
     "unsupportedArchiveFormat": "サポートされていないアーカイブ形式です。ZIPアーカイブのみサポートされています。",
     "clearOnCloseUnavailable": "終了時消去は、一時プロファイルやパスワード保護されたプロファイルでは利用できません。",
+    "downloadFolderInvalid": "フォルダのフルパスを選んでください。",
     "proxyAndVpnMutuallyExclusive": "プロファイルにはプロキシまたは VPN のいずれかを設定できます（両方は設定できません）。",
     "invalidDnsRulesJson": "選択したファイルは有効な DNS ルール JSON ではありません。",
     "unsupportedDnsRulesFormat": "サポートされていないルール形式: {{format}}",
@@ -2992,7 +3000,9 @@
     "agentHookNotFound": "このルーティンには Webhook がありません。",
     "agentHookBusy": "このルーティンを待つ Webhook 呼び出しが多すぎます。",
     "agentRoutineDisabled": "ルーティンはオフです。",
-    "agentActionCap": "1日のアクション上限に達しました。"
+    "agentActionCap": "1日のアクション上限に達しました。",
+    "noteIconInvalid": "このメモのアイコンは使えません。",
+    "noteColorInvalid": "このメモの色は使えません。"
   },
   "rail": {
     "profiles": "プロファイル",
@@ -3393,6 +3403,14 @@
   "clearOnClose": {
     "label": "終了時にデータを消去",
     "description": "ブラウザを閉じるときに Cookie、履歴、キャッシュを消去します。拡張機能とブックマークは保持されます。"
+  },
+  "saveDownloads": {
+    "label": "確認せずにダウンロードを保存",
+    "description": "保存ダイアログなしでダウンロードします。",
+    "into": "保存ダイアログなしで {{folder}} に保存します。",
+    "donutFolder": "Donut のダウンロードフォルダ",
+    "chooseFolder": "フォルダを選択",
+    "useDonutFolder": "Donut のフォルダを使う"
   },
   "consistencyWarning": {
     "timezoneDetail": "出口ノードは {{exit}} にありますが、フィンガープリントは {{fingerprint}} を示しています。",
@@ -3869,6 +3887,14 @@
     "konami": {
       "title": "隠しコマンドを受け付けました",
       "description": "ドーナツを30個追加しました。飾りです。"
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "新記録: {{count}}",
+      "jackpot": "大当たり!"
+    },
+    "barrelRoll": {
+      "label": "バレルロールする"
     }
   },
   "trash": {
@@ -5486,6 +5512,60 @@
       "stoppedLateKept": "{{name}} はすでに作成されており、削除できませんでした",
       "downloadFailed": "Wayfern のダウンロードが停止したため、{{name}} は作成されませんでした"
     }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "書式",
+      "bold": "太字",
+      "italic": "斜体",
+      "link": "リンク",
+      "list": "箇条書き"
+    },
+    "style": "アイコンと色",
+    "icon": "アイコン",
+    "color": "色",
+    "noIcon": "アイコンなし",
+    "noColor": "色なし",
+    "hint": "Enter で保存。Shift+Enter で改行。",
+    "icons": {
+      "star": "スター",
+      "flag": "旗",
+      "alert": "警告",
+      "check": "完了",
+      "clock": "時計",
+      "dollar": "お金",
+      "lock": "鍵",
+      "user": "人",
+      "bug": "バグ",
+      "heart": "ハート",
+      "fire": "炎",
+      "pin": "ピン",
+      "bookmark": "ブックマーク",
+      "key": "キー",
+      "mail": "メール",
+      "phone": "電話",
+      "cart": "カート",
+      "ban": "ブロック",
+      "zap": "稲妻",
+      "info": "情報"
+    },
+    "colors": {
+      "primary": "アクセント",
+      "success": "成功",
+      "warning": "警告",
+      "destructive": "危険",
+      "chart-1": "色 1",
+      "chart-2": "色 2",
+      "chart-3": "色 3",
+      "chart-4": "色 4",
+      "chart-5": "色 5"
+    }
+  },
+  "appAttention": {
+    "waiting": "対応待ち: {{count}}",
+    "syncStopped": "同期が停止しました",
+    "browserQuit": "ブラウザが起動直後に終了しました",
+    "logoLabel": "Donut Browser ロゴ: {{what}}"
   },
   "studio": {
     "reload": "再読み込み",

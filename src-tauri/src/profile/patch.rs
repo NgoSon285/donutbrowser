@@ -28,6 +28,12 @@ pub struct ProfilePatch {
   pub tags_remove: Vec<String>,
   #[serde(default, deserialize_with = "present")]
   pub note: Option<Option<String>>,
+  /// One of the note icons (`profile::note::NOTE_ICONS`).
+  #[serde(default, deserialize_with = "present")]
+  pub note_icon: Option<Option<String>>,
+  /// One of the note colors (`profile::note::NOTE_COLORS`).
+  #[serde(default, deserialize_with = "present")]
+  pub note_color: Option<Option<String>>,
   #[serde(default, deserialize_with = "present")]
   pub group_id: Option<Option<String>>,
   #[serde(default, deserialize_with = "present")]
@@ -46,6 +52,10 @@ pub struct ProfilePatch {
   /// nothing: they never keep browsing data in the clear.
   #[serde(default)]
   pub clear_on_close: Option<bool>,
+  /// Downloads save without asking (in the chosen folder, else Donut's own),
+  /// or ask again.
+  #[serde(default)]
+  pub save_downloads: Option<bool>,
   #[serde(default)]
   pub randomize_fingerprint_on_launch: Option<bool>,
   #[serde(default, deserialize_with = "present")]
@@ -82,6 +92,12 @@ impl ProfilePatch {
         }
       }
       self.status_id = Some(status_id);
+    }
+    if let Some(icon) = self.note_icon.take() {
+      self.note_icon = Some(super::note::checked_icon(icon)?);
+    }
+    if let Some(color) = self.note_color.take() {
+      self.note_color = Some(super::note::checked_color(color)?);
     }
     if let Some(group_id) = self.group_id.take() {
       let group_id = trimmed(group_id);
@@ -182,6 +198,12 @@ impl ProfilePatch {
     if let Some(note) = &self.note {
       profile.note = trimmed(note.clone());
     }
+    if let Some(icon) = &self.note_icon {
+      profile.note_icon = icon.clone();
+    }
+    if let Some(color) = &self.note_color {
+      profile.note_color = color.clone();
+    }
     if let Some(group_id) = &self.group_id {
       profile.group_id = group_id.clone();
     }
@@ -205,6 +227,12 @@ impl ProfilePatch {
     }
     if let Some(clear) = self.clear_on_close {
       profile.clear_on_close = clear && !profile.ephemeral && !profile.password_protected;
+    }
+    if let Some(save) = self.save_downloads {
+      profile.save_downloads = match (save, profile.save_downloads.take()) {
+        (false, _) => None,
+        (true, kept) => Some(kept.unwrap_or_default()),
+      };
     }
 
     let touches_device = self.randomize_fingerprint_on_launch.is_some()
@@ -313,6 +341,30 @@ mod tests {
       !change.apply_to(&mut profile),
       "applying twice changes nothing"
     );
+  }
+
+  #[test]
+  fn a_note_icon_and_color_are_checked_and_set_without_the_text() {
+    assert!(patch(serde_json::json!({ "note_icon": "rocket" }))
+      .validated()
+      .unwrap_err()
+      .contains("NOTE_ICON_INVALID"));
+    assert!(patch(serde_json::json!({ "note_color": "red" }))
+      .validated()
+      .unwrap_err()
+      .contains("NOTE_COLOR_INVALID"));
+    let mut profile = BrowserProfile {
+      note: Some("kept".into()),
+      note_icon: Some("pin".into()),
+      ..Default::default()
+    };
+    let change = patch(serde_json::json!({ "note_icon": null, "note_color": "Warning" }))
+      .validated()
+      .unwrap();
+    assert!(change.apply_to(&mut profile));
+    assert_eq!(profile.note.as_deref(), Some("kept"));
+    assert_eq!(profile.note_icon, None);
+    assert_eq!(profile.note_color.as_deref(), Some("warning"));
   }
 
   #[test]

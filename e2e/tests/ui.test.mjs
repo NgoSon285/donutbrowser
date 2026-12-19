@@ -4057,6 +4057,7 @@ test("system and bulk launch settings stay as saved", async () => {
     assert.equal(before.launch_at_login, false);
     assert.equal(before.reopen_running_profiles, false);
     assert.equal(before.system_notifications, true);
+    assert.equal(before.app_icon_badges, true);
     assert.equal(before.bulk_launch_delay_ms, 800);
     assert.equal(before.bulk_launch_concurrency, 3);
     await app.clickSelector('[aria-label="Settings"]');
@@ -4064,6 +4065,7 @@ test("system and bulk launch settings stay as saved", async () => {
     await app.clickSelector("#settings-launch-at-login");
     await app.clickSelector("#settings-reopen-running");
     await app.clickSelector("#settings-system-notifications");
+    await app.clickSelector("#settings-app-icon-badges");
     // Each slider steps through its stops: 800 ms -> 1 s, 3 -> 4 at once.
     for (const slot of [
       "settings-bulk-launch-delay",
@@ -4080,9 +4082,69 @@ test("system and bulk launch settings stay as saved", async () => {
     assert.equal(saved.launch_at_login, true);
     assert.equal(saved.reopen_running_profiles, true);
     assert.equal(saved.system_notifications, false);
+    assert.equal(saved.app_icon_badges, false);
     assert.equal(saved.bulk_launch_delay_ms, 1000);
     assert.equal(saved.bulk_launch_concurrency, 4);
   });
+});
+
+test("the Donut logo marks a stopped sync and opens its page", async () => {
+  await withApp(
+    "ui-app-attention-sync",
+    async (app) => {
+      const mark = () =>
+        app.execute(
+          `return Boolean(document.querySelector('[data-testid="rail-logo-mark"]'));`,
+        );
+      const icon = {
+        count: 0,
+        mark: true,
+        progress: { kind: "percent", value: 40 },
+        attention: false,
+      };
+      // The backend draws any state, and clears it with the switch off.
+      assert.equal(
+        await app.invoke("set_app_icon_state", { state: icon }),
+        null,
+      );
+      const health = (state, code) =>
+        app.invoke("plugin:event|emit", {
+          event: "sync-health-changed",
+          payload: { state, ...(code ? { code } : {}), at: 1 },
+        });
+      await health("error", "SYNC_AUTH_FAILED");
+      await app.waitFor(mark, { description: "the logo marks the problem" });
+      assert.equal(
+        await app.execute(
+          `return document.querySelector('[data-slot="rail-logo"]').getAttribute("aria-label");`,
+        ),
+        en.appAttention.logoLabel.replace(
+          "{{what}}",
+          en.appAttention.syncStopped,
+        ),
+      );
+      // A pass in progress keeps the mark; the click opens where sync is set up.
+      await health("syncing");
+      assert.equal(await mark(), true);
+      await app.clickSelector('[data-slot="rail-logo"]');
+      await app.waitForText(en.account.signedOutDescription);
+      await health("idle");
+      await app.waitFor(async () => !(await mark()), {
+        description: "a clean pass clears the mark",
+      });
+      await app.invoke("save_app_settings", {
+        settings: {
+          ...(await app.invoke("get_app_settings")),
+          app_icon_badges: false,
+        },
+      });
+      assert.equal(
+        await app.invoke("set_app_icon_state", { state: icon }),
+        null,
+      );
+    },
+    { settings: { system_notifications: false } },
+  );
 });
 
 test("predefined theme remains rendered across navigation and restart", async () => {
@@ -5280,6 +5342,7 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
           answer: "Office",
           answered_at: now,
         });
+        await stubCommand(app, "set_app_icon_state", null);
         await app.invoke("plugin:event|emit", {
           event: "cloud-auth-changed",
           payload: null,
@@ -5309,12 +5372,43 @@ test("the agent page guides setup, then shows agents, requests, notes, take-over
         );
         await app.capture("agent-alerts");
         const waitingLabel = en.rail.agentWaiting.replace("{{count}}", "2");
-        await app.clickSelector(`[aria-label="${waitingLabel}"]`);
+        assert.ok(
+          await app.execute(
+            `return Boolean(document.querySelector('[aria-label="' + arguments[0] + '"]'));`,
+            [waitingLabel],
+          ),
+          "the Agent rail item names the waiting requests",
+        );
+        // The Donut logo carries the same count, and the app icon gets it.
+        assert.equal(await painted("rail-logo-badge"), "2");
+        const logoLabel = en.appAttention.logoLabel.replace(
+          "{{what}}",
+          en.appAttention.waiting.replace("{{count}}", "2"),
+        );
+        assert.equal(
+          await app.execute(
+            `return document.querySelector('[data-slot="rail-logo"]').getAttribute("aria-label");`,
+          ),
+          logoLabel,
+        );
+        await app.waitFor(
+          async () =>
+            (
+              await app.execute(
+                `return (window.__donutStubbedCalls ?? []).filter((call) => call.command === "set_app_icon_state").map((call) => call.payload.state);`,
+              )
+            ).some((state) => state.count === 2),
+          { description: "the app icon is told two requests wait" },
+        );
+        // A click on the logo opens the waiting requests.
+        await app.clickSelector('[data-slot="rail-logo"]');
         await waitPainted("agent-thread");
         // The alerts stay above the Agent page too.
         await waitPainted("agent-request-9001");
         // The page holds the seeded snapshot now; later reads go to the backend.
-        await app.execute(`delete window.__donutStubs.get_agent_console;`);
+        await app.execute(
+          `delete window.__donutStubs.get_agent_console; delete window.__donutStubs.set_app_icon_state;`,
+        );
         await app.capture("agent-conversation");
         // The Conversation tab carries the open-request count after its label.
         assert.deepEqual(
@@ -5616,6 +5710,10 @@ test("bulk edit opens from the action bar and changes only the ticked rows", asy
       await app.clickSelector("#bulk-edit-tagsAdd");
       await app.fillSelector('[data-field="tagsAdd"] input', "ui-bulk, shop");
       assert.equal(await applyDisabled(), false);
+      await app.clickSelector("#bulk-edit-noteIcon");
+      await app.clickSelector(
+        `[data-field="noteIcon"] [role="radio"][aria-label="${en.profileNote.icons.star}"]`,
+      );
       await app.clickSelector("#bulk-edit-bypassRules");
       await app.fillSelector(
         '[data-field="bypassRules"] textarea',
@@ -5649,6 +5747,153 @@ test("bulk edit opens from the action bar and changes only the ticked rows", asy
         (profile) => profile.note ?? null,
       );
       assert.ok(notes.includes("Keep me"), "an unticked field stays as it is");
+      assert.ok(
+        (await app.invoke("list_browser_profiles")).every(
+          (profile) => profile.note_icon === "star",
+        ),
+        "the note icon on every selected profile",
+      );
+    },
+    { seedDownloadedBrowser: true },
+  );
+});
+
+test("a note edits in place in its cell with marks, an icon and a color, and search finds it", async () => {
+  await withApp(
+    "ui-profile-note",
+    async (app) => {
+      const profile = await createUiProfile(app, "Noted Row");
+      await createUiProfile(app, "Plain Row");
+      await app.session.command("POST", "/window/rect", {
+        width: 1600,
+        height: 900,
+      });
+      const cell = `[data-table-row="${profile.id}"] [data-slot="note-cell"]`;
+      const editor = '[data-slot="note-editor"]';
+      const textarea = `${editor} textarea`;
+      const value = () =>
+        app.execute("return document.querySelector(arguments[0])?.value;", [
+          textarea,
+        ]);
+      const editorOpen = () =>
+        app.execute("return Boolean(document.querySelector(arguments[0]));", [
+          editor,
+        ]);
+      const stored = async () =>
+        (await app.invoke("list_browser_profiles")).find(
+          (item) => item.id === profile.id,
+        );
+      await app.waitFor(
+        () =>
+          app.execute("return Boolean(document.querySelector(arguments[0]));", [
+            cell,
+          ]),
+        { description: "the Note column" },
+      );
+
+      await app.clickSelector(cell);
+      await app.fillSelector(textarea, "Paid till May");
+      await app.execute(
+        "const t = document.querySelector(arguments[0]); t.focus(); t.setSelectionRange(0, 4);",
+        [textarea],
+      );
+      await app.clickSelector(
+        `${editor} [aria-label="${en.profileNote.toolbar.bold}"]`,
+      );
+      await app.waitFor(async () => (await value()) === "**Paid** till May", {
+        description: "bold marks around the selection",
+      });
+      const panelOpen = await app.execute(
+        "return Boolean(document.querySelector(arguments[0]));",
+        [`${editor} [role="radiogroup"]`],
+      );
+      if (!panelOpen) {
+        await app.clickTextIn(editor, en.profileNote.style, {
+          roles: ["button"],
+        });
+      }
+      await app.clickSelector(
+        `${editor} [role="radio"][aria-label="${en.profileNote.icons.flag}"]`,
+      );
+      await app.clickSelector(
+        `${editor} [role="radio"][aria-label="${en.profileNote.colors.destructive}"]`,
+      );
+      await app.capture("profile-note-editor");
+      await app.execute("document.querySelector(arguments[0]).focus();", [
+        textarea,
+      ]);
+      await app.pressShortcut({ key: "\uE007" });
+      await app.waitFor(
+        async () => {
+          const saved = await stored();
+          return (
+            saved.note === "**Paid** till May" &&
+            saved.note_icon === "flag" &&
+            saved.note_color === "destructive"
+          );
+        },
+        { description: "Enter saves text, icon and color" },
+      );
+      await app.waitFor(
+        async () =>
+          (await app.execute(
+            "return document.querySelector(arguments[0])?.querySelector('strong')?.textContent ?? null;",
+            [cell],
+          )) === "Paid",
+        { description: "the cell draws the bold word" },
+      );
+      assert.equal(
+        await app.execute(
+          "return document.querySelector(arguments[0]).innerText.includes('**');",
+          [cell],
+        ),
+        false,
+        "the marks do not show",
+      );
+
+      await app.clickSelector(cell);
+      await app.fillSelector(textarea, "dropped");
+      await app.pressShortcut({ key: "Escape" });
+      await app.waitFor(async () => !(await editorOpen()), {
+        description: "Escape closes the editor",
+      });
+      assert.equal((await stored()).note, "**Paid** till May");
+
+      await app.clickSelector(cell);
+      await app.fillSelector(textarea, "**Paid** till June");
+      await app.clickSelector('[data-slot="profile-search"] input');
+      await app.waitFor(
+        async () => (await stored()).note === "**Paid** till June",
+        { description: "a click outside saves" },
+      );
+
+      const rowShown = (id) =>
+        app.execute(
+          'return Boolean(document.querySelector(`[data-table-row="${arguments[0]}"]`));',
+          [id],
+        );
+      await app.fillSelector(
+        '[data-slot="profile-search"] input',
+        "noteicon:flag",
+      );
+      await app.waitFor(
+        async () => !(await app.visibleTextIncludes("Plain Row")),
+        {
+          description: "noteicon:flag hides the profile without one",
+        },
+      );
+      assert.equal(await rowShown(profile.id), true);
+      await app.fillSelector(
+        '[data-slot="profile-search"] input',
+        '"paid till june"',
+      );
+      await app.waitFor(
+        async () => !(await app.visibleTextIncludes("Plain Row")),
+        {
+          description: "the words of a note are found without its marks",
+        },
+      );
+      assert.equal(await rowShown(profile.id), true);
     },
     { seedDownloadedBrowser: true },
   );
@@ -6214,9 +6459,9 @@ test("entity pages teach when empty, label protocols neutrally, and reach row ac
 test("a checked proxy shows its UDP verdict in the table and its check trail in the details", async () => {
   await withApp("ui-proxy-check-trail", async (app) => {
     const proxy = await app.invoke("create_stored_proxy", {
-      name: "Trail HTTP Proxy",
+      name: "Trail SOCKS4 Proxy",
       proxySettings: {
-        proxy_type: "http",
+        proxy_type: "socks4",
         host: "127.0.0.1",
         // Discard port: the check fails fast, which is a real check outcome
         // and exactly what the trail has to be able to show.
@@ -6233,7 +6478,7 @@ test("a checked proxy shows its UDP verdict in the table and its check trail in 
     await app.clickSelector('[aria-label="Network"]');
     await app.waitForText(proxy.name);
 
-    // An HTTP proxy cannot carry a datagram, so the table says so without
+    // SOCKS4 cannot carry a datagram, so the table says so without
     // anyone opening anything.
     await app.waitFor(
       async () =>

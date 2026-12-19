@@ -57,6 +57,7 @@ export const commandCoverage = {
       "update_profile_tags",
       "update_profile_note",
       "update_profile_clear_on_close",
+      "download_behavior::set_profile_save_downloads",
       "update_profile_launch_hook",
       "update_profile_window_color",
       "update_profile_proxy_bypass_rules",
@@ -446,6 +447,11 @@ export const commandCoverage = {
     suite: "ui",
     level: "integration",
     commands: ["feedback::send_feedback", "feedback::preview_feedback_logs"],
+  },
+  appIcon: {
+    suite: "ui",
+    level: "integration",
+    commands: ["app_icon::set_app_icon_state"],
   },
   agentConsole: {
     suite: "integrations",

@@ -103,17 +103,17 @@
           (lib.makeSearchPath "lib/pkgconfig" (pkgConfigClosure ++ map lib.getDev pkgConfigClosure))
           (lib.makeSearchPath "share/pkgconfig" pkgConfigClosure)
         ];
-        releaseVersion = "0.37.2";
+        releaseVersion = "0.38.0";
         releaseAppImage =
           if system == "x86_64-linux" then
             pkgs.fetchurl {
-              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.2/Donut_0.37.2_amd64.AppImage";
-              hash = "sha256-ln8du2wjXovNat4UqbqnKJfasVXkZf5oRfTjQ+uw8CQ=";
+              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_amd64.AppImage";
+              hash = "sha256-myvk2wRxgrmFuwwEnWZpjv48VH51Wlfe5sy3ifI5VcU=";
             }
           else if system == "aarch64-linux" then
             pkgs.fetchurl {
-              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.37.2/Donut_0.37.2_aarch64.AppImage";
-              hash = "sha256-JDPLXw80Ct5TH1axkMkP2K9vedXvPlXfpTySHGOh7rw=";
+              url = "https://github.com/donutbrowser/donutbrowser/releases/download/v0.38.0/Donut_0.38.0_aarch64.AppImage";
+              hash = "sha256-dDoR/ef/U4LYkZ3dd+UReCa3UKWKFTB3fotPo1FHbgM=";
             }
           else
             null;
@@ -199,9 +199,9 @@
         # hash here, the launcher falls back to the binary in node_modules.
         tsrsVersion = (builtins.fromJSON (builtins.readFile ./package.json)).devDependencies.tsrs;
         tsrsHashes = {
-          "7.1.0-beta.tsrs9" = {
-            x86_64-linux = "sha512-EGXW/6Sinz3KShqnp/7YgtBi824dphhdWbeSLV+dNkQ2p/PkMsZ8Sv4AXeZW9lB58tH+6aXIxoKRrowlepQWxw==";
-            aarch64-linux = "sha512-yp/XO9wRI3+V4FxV4wActbBHvdl+NrWAnDbU+rAUqpi0rEYQaIrzX9MXT0pge7P5Q7V5gaIcbUkd+pvIUiwVdg==";
+          "7.1.0-rc.3" = {
+            x86_64-linux = "sha512-ffVLT9SI7EkO1j5MbvvLodDEQ6LuIH8e7sIysXUxW6TjBRPbeXJXilUm8wv1eNjhvQJgjGXB5SP8WyUl1Lnr1g==";
+            aarch64-linux = "sha512-yZx6LYjx60/Zzsv8q6PWN+AQsmljziHKqak8Z4jqY0pzeuaBr4sy4ln4zxOg8gvlDcyoLAEhG8k2UfDRP/+Rbg==";
           };
         };
         tsrsHash = (tsrsHashes.${tsrsVersion} or { }).${system} or null;

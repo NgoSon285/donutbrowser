@@ -88,6 +88,7 @@ import { WindowResizeWarningDialog } from "@/components/window-resize-warning-di
 import { useAgentConsole } from "@/hooks/use-agent-console";
 import { useAgentInbox } from "@/hooks/use-agent-inbox";
 import { useAgentAvailability } from "@/hooks/use-agent-tasks";
+import { useAppAttention } from "@/hooks/use-app-attention";
 import { useAppUpdateNotifications } from "@/hooks/use-app-update-notifications";
 import { useCloudAuth } from "@/hooks/use-cloud-auth";
 import { useCommercialTrial } from "@/hooks/use-commercial-trial";
@@ -106,6 +107,7 @@ import { useProfileStatuses } from "@/hooks/use-profile-statuses";
 import { useProfileTableFilters } from "@/hooks/use-profile-table-filters";
 import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { useSiteStorageNotices } from "@/hooks/use-site-storage-notices";
+import { useSyncHealth } from "@/hooks/use-sync-health";
 import { useSyncSessions } from "@/hooks/use-sync-session";
 import { useTips } from "@/hooks/use-tips";
 import { confirmLeave, hasUnsavedChanges } from "@/hooks/use-unsaved-changes";
@@ -114,7 +116,7 @@ import { useVersionUpdater } from "@/hooks/use-version-updater";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { useWayfernTerms } from "@/hooks/use-wayfern-terms";
 import { showProfileWindow } from "@/lib/agent-console";
-import { type AgentFocus, requestAgentFocus } from "@/lib/agent-inbox";
+import { type AgentFocus, focusOf, requestAgentFocus } from "@/lib/agent-inbox";
 import {
   leaseExpiryTime,
   parseBackendError,
@@ -849,6 +851,25 @@ export default function Home() {
     notify: true,
     nameOf: profileNameOf,
   });
+  const syncHealth = useSyncHealth();
+  const attention = useAppAttention({
+    agentRequests: agentConsole.openRequests,
+    agentWaits: agentInbox.waits,
+    syncHealth,
+    currentPage,
+  });
+  const openAttention = useCallback(() => {
+    const target = attention.target;
+    if (!target) return;
+    if (target.kind === "agentConsole") openAgentConversation();
+    else if (target.kind === "agentWait") openAgentWait(focusOf(target.wait));
+    else handleRailNavigate(target.page);
+  }, [
+    attention.target,
+    openAgentConversation,
+    openAgentWait,
+    handleRailNavigate,
+  ]);
 
   // The agent's first task comes before the day's tip, which waits for it.
   const agentIntroDue =
@@ -3127,7 +3148,7 @@ export default function Home() {
       enabled={currentPage === "profiles"}
       onAssign={handleDropProfilesToGroup}
     >
-      <div className="flex h-dvh flex-col bg-background">
+      <div data-slot="app-shell" className="flex h-dvh flex-col bg-background">
         <CloseConfirmDialog />
         <HomeHeader
           newAction={
@@ -3147,6 +3168,7 @@ export default function Home() {
           pageTitle={subPageTitle}
           page={currentPage}
           pageDirection={pageMove.dir}
+          syncHealth={syncHealth}
         />
         <div className="flex min-h-0 flex-1">
           <RailNav
@@ -3163,6 +3185,8 @@ export default function Home() {
             agentRequests={
               agentConsole.openRequests.length + agentInbox.waits.length
             }
+            attention={attention}
+            onOpenAttention={openAttention}
           />
           <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
             <AgentAlerts

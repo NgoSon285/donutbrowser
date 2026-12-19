@@ -285,7 +285,9 @@
       "reopenRunning": "Başlangıçta çalışan profilleri yeniden aç",
       "reopenRunningDescription": "Donut kapanırken çalışan profiller, Donut açıldığında yeniden başlar.",
       "notifications": "Sistem bildirimleri",
-      "notificationsDescription": "Donut arka plandayken işletim sisteminiz başarısız bir başlatma veya bir ajandan gelen soru gibi olayları bildirir."
+      "notificationsDescription": "Donut arka plandayken işletim sisteminiz başarısız bir başlatma veya bir ajandan gelen soru gibi olayları bildirir.",
+      "iconBadges": "Uygulama simgesinde rozetler",
+      "iconBadgesDescription": "Dock, görev çubuğu veya başlatıcı simgesi ajanlardan gelen soruları, duran eşitlemeyi ve indirme ilerlemesini gösterir."
     },
     "launches": {
       "title": "Başlatmalar",
@@ -346,7 +348,9 @@
       "created": "Oluşturulma tarihi",
       "launched": "Son başlatma tarihi",
       "state": "Profil durumu",
-      "country": "Proxy ülkesi"
+      "country": "Proxy ülkesi",
+      "noteicon": "Not simgesi",
+      "notecolor": "Not rengi"
     },
     "operators": {
       "negate": "Eşleşenleri hariç tutar",
@@ -1919,6 +1923,7 @@
     "pro": "Pro",
     "proPlus": "Pro++",
     "ultimate": "Ultimate",
+    "analytics": "Yalnızca analiz",
     "settingsDescription": "DNS engel listeleri; reklamları, izleyicileri ve kötü amaçlı yazılım alan adlarını proxy düzeyinde engeller. Listeler her 12 saatte bir otomatik olarak yenilenir.",
     "refreshAll": "Tüm Listeleri Yenile",
     "refreshFailed": "DNS engel listeleri yenilenemedi",
@@ -2015,7 +2020,9 @@
     "apply_one": "{{count}} profile uygula",
     "apply_other": "{{count}} profile uygula",
     "applied_one": "{{count}} profil değiştirildi",
-    "applied_other": "{{count}} profil değiştirildi"
+    "applied_other": "{{count}} profil değiştirildi",
+    "noteIcon": "Not simgesi",
+    "noteColor": "Not rengi"
   },
   "templates": {
     "label": "Şablon",
@@ -2642,6 +2649,7 @@
     "archiveExtractionFailed": "Arşiv çıkarılamadı: {{detail}}",
     "unsupportedArchiveFormat": "Desteklenmeyen arşiv biçimi. Yalnızca ZIP arşivleri desteklenir.",
     "clearOnCloseUnavailable": "Kapatırken temizleme, geçici veya parola korumalı profillerde kullanılamaz.",
+    "downloadFolderInvalid": "Tam bir klasör yolu seçin.",
     "proxyAndVpnMutuallyExclusive": "Bir profil ya proxy ya da VPN kullanabilir, ikisini birden kullanamaz.",
     "invalidDnsRulesJson": "Seçilen dosya geçerli bir DNS kuralı JSON'u değil.",
     "unsupportedDnsRulesFormat": "Desteklenmeyen kural biçimi: {{format}}",
@@ -2992,7 +3000,9 @@
     "agentHookNotFound": "Bu rutinin webhook’u yok.",
     "agentHookBusy": "Bu rutini bekleyen çok fazla webhook çağrısı var.",
     "agentRoutineDisabled": "Rutin kapalı.",
-    "agentActionCap": "Günlük eylem sınırına ulaşıldı."
+    "agentActionCap": "Günlük eylem sınırına ulaşıldı.",
+    "noteIconInvalid": "Bu not simgesi kullanılamıyor.",
+    "noteColorInvalid": "Bu not rengi kullanılamıyor."
   },
   "rail": {
     "profiles": "Profiller",
@@ -3393,6 +3403,14 @@
   "clearOnClose": {
     "label": "Kapatırken verileri temizle",
     "description": "Tarayıcı kapanırken çerezleri, geçmişi ve önbelleği siler. Uzantılar ve yer imleri korunur."
+  },
+  "saveDownloads": {
+    "label": "İndirmeleri sormadan kaydet",
+    "description": "Dosyalar kaydetme penceresi olmadan iner.",
+    "into": "Dosyalar kaydetme penceresi olmadan {{folder}} klasörüne iner.",
+    "donutFolder": "Donut'un indirme klasörü",
+    "chooseFolder": "Klasör seç",
+    "useDonutFolder": "Donut'un klasörünü kullan"
   },
   "consistencyWarning": {
     "timezoneDetail": "Çıkış düğümü {{exit}} konumunda, ancak parmak izi {{fingerprint}} bildiriyor.",
@@ -3869,6 +3887,14 @@
     "konami": {
       "title": "Hile kodu kabul edildi",
       "description": "30 ekstra donut eklendi. Sadece süs."
+    },
+    "donut": {
+      "combo": "×{{count}}",
+      "best": "Yeni rekor: {{count}}",
+      "jackpot": "Büyük ikramiye!"
+    },
+    "barrelRoll": {
+      "label": "Fıçı tonoz yap"
     }
   },
   "trash": {
@@ -5486,6 +5512,60 @@
       "stoppedLateKept": "{{name}} zaten oluşturulmuştu ve silinemedi",
       "downloadFailed": "Wayfern indirmesi durdu, bu yüzden {{name}} oluşturulmadı"
     }
+  },
+  "profileNote": {
+    "toolbar": {
+      "label": "Biçimlendirme",
+      "bold": "Kalın",
+      "italic": "İtalik",
+      "link": "Bağlantı",
+      "list": "Madde işaretli liste"
+    },
+    "style": "Simge ve renk",
+    "icon": "Simge",
+    "color": "Renk",
+    "noIcon": "Simge yok",
+    "noColor": "Renk yok",
+    "hint": "Enter kaydeder. Shift+Enter satır ekler.",
+    "icons": {
+      "star": "Yıldız",
+      "flag": "Bayrak",
+      "alert": "Uyarı",
+      "check": "Tamam",
+      "clock": "Saat",
+      "dollar": "Para",
+      "lock": "Kilit",
+      "user": "Kişi",
+      "bug": "Hata",
+      "heart": "Kalp",
+      "fire": "Ateş",
+      "pin": "Raptiye",
+      "bookmark": "Yer imi",
+      "key": "Anahtar",
+      "mail": "Posta",
+      "phone": "Telefon",
+      "cart": "Sepet",
+      "ban": "Engelli",
+      "zap": "Şimşek",
+      "info": "Bilgi"
+    },
+    "colors": {
+      "primary": "Vurgu",
+      "success": "Başarı",
+      "warning": "Uyarı",
+      "destructive": "Tehlike",
+      "chart-1": "Renk 1",
+      "chart-2": "Renk 2",
+      "chart-3": "Renk 3",
+      "chart-4": "Renk 4",
+      "chart-5": "Renk 5"
+    }
+  },
+  "appAttention": {
+    "waiting": "Sizi bekleyen: {{count}}",
+    "syncStopped": "Eşitleme durdu",
+    "browserQuit": "Bir tarayıcı başlatıldıktan kısa süre sonra kapandı",
+    "logoLabel": "Donut Browser logosu: {{what}}"
   },
   "studio": {
     "reload": "Yenile",

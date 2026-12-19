@@ -128,6 +128,17 @@ class _ApiProfileRequired(TypedDict):
 
 
 class ApiProfile(_ApiProfileRequired, total=False):
+    #: Markdown subset: ``**bold**``, ``*italic*``, links, line breaks and
+    #: ``- `` bullet lists.
+    note: Optional[str]
+    #: ``star``, ``flag``, ``alert``, ``check``, ``clock``, ``dollar``,
+    #: ``lock``, ``user``, ``bug``, ``heart``, ``fire``, ``pin``,
+    #: ``bookmark``, ``key``, ``mail``, ``phone``, ``cart``, ``ban``, ``zap``
+    #: or ``info``.
+    note_icon: Optional[str]
+    #: ``primary``, ``success``, ``warning``, ``destructive`` or ``chart-1``
+    #: to ``chart-5``.
+    note_color: Optional[str]
     proxy_id: str
     launch_hook: str
     process_id: int
@@ -183,6 +194,8 @@ class ProfilePatch(TypedDict, total=False):
     tags_add: List[str]
     tags_remove: List[str]
     note: Optional[str]
+    note_icon: Optional[str]
+    note_color: Optional[str]
     group_id: Optional[str]
     extension_group_id: Optional[str]
     dns_blocklist: Optional[str]
@@ -920,6 +933,7 @@ class _AgentTypingRequired(TypedDict):
     match: LocatorCandidate
     verified: bool
     typed_with: str
+    navigated: bool
 
 
 class AgentTyping(_AgentTypingRequired, total=False):
@@ -927,11 +941,13 @@ class AgentTyping(_AgentTypingRequired, total=False):
 
     ``corrections`` is absent on the fallback engine, which does not count its
     own mistypes. ``verified`` is true when the field was read back and holds
-    the text; it is false only for a field whose value is not the typed text
-    (a date or colour picker). A field that does not hold the text fails with
-    ``TYPE_NOT_APPLIED``. ``typed_with`` is ``browser_keyboard``, ``key_events``
-    (after the browser's keyboard did not reach a background tab) or
-    ``inserted``.
+    the text; it is false for a field whose value is not the typed text (a
+    date or colour picker), and when the page navigated. A field that does not
+    hold the text fails with ``TYPE_NOT_APPLIED``. ``typed_with`` is
+    ``browser_keyboard``, ``key_events`` (after the browser's keyboard did not
+    reach a background tab) or ``inserted``. ``navigated`` is true when the
+    page navigated or reloaded once the keys were sent (a submit on Enter), so
+    the field was not read back.
     """
 
     corrections: int

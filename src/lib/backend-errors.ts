@@ -48,6 +48,8 @@ export type BackendErrorCode =
   | "TOTP_ENTRY_NOT_FOUND"
   | "DNS_BLOCKLIST_INVALID"
   | "WEBRTC_MODE_INVALID"
+  | "NOTE_ICON_INVALID"
+  | "NOTE_COLOR_INVALID"
   | "TEMPLATE_NOT_FOUND"
   | "TEMPLATE_EXISTS"
   | "TEMPLATE_NAME_TOO_LONG"
@@ -131,6 +133,7 @@ export type BackendErrorCode =
   | "ARCHIVE_EXTRACTION_FAILED"
   | "UNSUPPORTED_ARCHIVE_FORMAT"
   | "CLEAR_ON_CLOSE_UNAVAILABLE"
+  | "DOWNLOAD_FOLDER_INVALID"
   | "PROXY_AND_VPN_MUTUALLY_EXCLUSIVE"
   | "FINGERPRINT_MATCH_FAILED"
   | "INVALID_DNS_RULES_JSON"
@@ -615,6 +618,10 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.dnsBlocklistInvalid");
     case "WEBRTC_MODE_INVALID":
       return t("backendErrors.webrtcModeInvalid");
+    case "NOTE_ICON_INVALID":
+      return t("backendErrors.noteIconInvalid");
+    case "NOTE_COLOR_INVALID":
+      return t("backendErrors.noteColorInvalid");
     case "TEMPLATE_NOT_FOUND":
       return t("backendErrors.templateNotFound");
     case "TEMPLATE_EXISTS":
@@ -978,6 +985,8 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.xrayStartFailed");
     case "CLEAR_ON_CLOSE_UNAVAILABLE":
       return t("backendErrors.clearOnCloseUnavailable");
+    case "DOWNLOAD_FOLDER_INVALID":
+      return t("backendErrors.downloadFolderInvalid");
     case "CLOUD_NOT_SIGNED_IN":
       return t("backendErrors.cloudNotSignedIn");
     case "CLOUD_UNREACHABLE":
