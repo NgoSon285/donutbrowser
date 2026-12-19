@@ -3025,7 +3025,9 @@
       "feedback": "Send feedback",
       "feedbackHint": "Report a bug or share an idea",
       "previews": "Live previews",
-      "previewsHint": "Every running profile at a glance"
+      "previewsHint": "Every running profile at a glance",
+      "studio": "Studio",
+      "studioHint": "SMUSE and SUpload apps"
     },
     "network": "Network",
     "integrations": "Integrations",
@@ -3048,7 +3050,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Trash",
     "agent": "Agent",
-    "previews": "Live previews"
+    "previews": "Live previews",
+    "studio": "Studio"
   },
   "encryption": {
     "required": {
@@ -5563,5 +5566,14 @@
     "syncStopped": "Sync stopped",
     "browserQuit": "A browser closed soon after launch",
     "logoLabel": "Donut Browser logo: {{what}}"
+  },
+  "studio": {
+    "reload": "Reload",
+    "openInBrowser": "Open in browser",
+    "notRunning": "{{app}} is not running at {{url}}.",
+    "howToStart": "Start the studio apps from the Donut Browser repository folder, then try again.",
+    "retry": "Try again",
+    "running": "Running",
+    "stopped": "Not running"
   }
 }

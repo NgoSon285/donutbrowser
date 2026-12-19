@@ -3065,7 +3065,9 @@
       "feedback": "Отправить отзыв",
       "feedbackHint": "Сообщить об ошибке или предложить идею",
       "previews": "Живой просмотр",
-      "previewsHint": "Все запущенные профили сразу"
+      "previewsHint": "Все запущенные профили сразу",
+      "studio": "Студия",
+      "studioHint": "SMUSE и SUpload"
     },
     "network": "Сеть",
     "integrations": "Интеграции",
@@ -3088,7 +3090,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Корзина",
     "agent": "Агент",
-    "previews": "Живой просмотр"
+    "previews": "Живой просмотр",
+    "studio": "Студия"
   },
   "encryption": {
     "required": {
@@ -5685,5 +5688,14 @@
     "syncStopped": "Синхронизация остановлена",
     "browserQuit": "Браузер закрылся вскоре после запуска",
     "logoLabel": "Логотип Donut Browser: {{what}}"
+  },
+  "studio": {
+    "reload": "Обновить",
+    "openInBrowser": "Открыть в браузере",
+    "notRunning": "{{app}} не запущен по адресу {{url}}.",
+    "howToStart": "Запустите приложения студии из папки репозитория Donut Browser и попробуйте снова.",
+    "retry": "Повторить",
+    "running": "Запущено",
+    "stopped": "Не запущено"
   }
 }

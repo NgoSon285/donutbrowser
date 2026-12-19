@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   LuBot,
+  LuClapperboard,
   LuCloud,
   LuCookie,
   LuDownload,
@@ -43,6 +44,7 @@ export type AppPage =
   | "groups"
   | "cookieBot"
   | "agent"
+  | "studio"
   | "vpns"
   | "settings"
   | "integrations"
@@ -155,6 +157,7 @@ export const PAGE_ICONS: Record<AppPage, PageIcon> = {
   groups: LuUsers,
   cookieBot: LuCookie,
   agent: LuBot,
+  studio: LuClapperboard,
   integrations: LuPlug,
   account: LuCloud,
   import: LuDownload,
@@ -177,6 +180,7 @@ const PAGE_ORDER: AppPage[] = [
   "import",
   "shortcuts",
   "previews",
+  "studio",
   "trash",
   "settings",
 ];
@@ -292,6 +296,14 @@ const MORE_PAGES: Array<MoreMenuItem & { page: AppPage }> = [
     Icon: PAGE_ICONS.previews,
     labelKey: "rail.more.previews",
     hintKey: "rail.more.previewsHint",
+  },
+  // The studio apps (studio/) sit beside Donut, not among its own features.
+  {
+    id: "studio",
+    page: "studio",
+    Icon: PAGE_ICONS.studio,
+    labelKey: "rail.more.studio",
+    hintKey: "rail.more.studioHint",
   },
   {
     id: "trash",

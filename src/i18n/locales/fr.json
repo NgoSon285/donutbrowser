@@ -3045,7 +3045,9 @@
       "feedback": "Envoyer un avis",
       "feedbackHint": "Signaler un bug ou partager une idée",
       "previews": "Aperçus en direct",
-      "previewsHint": "Tous les profils lancés d'un coup d'œil"
+      "previewsHint": "Tous les profils lancés d'un coup d'œil",
+      "studio": "Studio",
+      "studioHint": "Applis SMUSE et SUpload"
     },
     "network": "Réseau",
     "integrations": "Intégrations",
@@ -3068,7 +3070,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Corbeille",
     "agent": "Agent",
-    "previews": "Aperçus en direct"
+    "previews": "Aperçus en direct",
+    "studio": "Studio"
   },
   "encryption": {
     "required": {
@@ -5619,5 +5622,14 @@
     "syncStopped": "Synchronisation arrêtée",
     "browserQuit": "Un navigateur s'est fermé peu après le lancement",
     "logoLabel": "Logo de Donut Browser : {{what}}"
+  },
+  "studio": {
+    "reload": "Recharger",
+    "openInBrowser": "Ouvrir dans le navigateur",
+    "notRunning": "{{app}} ne tourne pas sur {{url}}.",
+    "howToStart": "Lancez les applis Studio depuis le dossier du dépôt Donut Browser, puis réessayez.",
+    "retry": "Réessayer",
+    "running": "En cours",
+    "stopped": "Arrêté"
   }
 }

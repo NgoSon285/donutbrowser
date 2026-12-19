@@ -61,9 +61,13 @@
     "tauri": "node scripts/run-with-env.mjs tauri",
     "shadcn:add": "pnpm dlx shadcn@latest add",
     "prepare": "husky",
+    "postinstall": "node scripts/studio-postinstall.mjs",
+    "start": "node scripts/dev.mjs",
     "format:rust": "cd src-tauri && cargo clippy --fix --allow-dirty --all-targets --all-features -- -D warnings -D clippy::all && cargo fmt --all && cd ../donut-sync && cargo clippy --fix --allow-dirty --all-targets -- -D warnings -D clippy::all && cargo fmt --all",
     "format:js": "biome check src/ e2e/ --write --unsafe",
     "format": "pnpm format:js && pnpm format:rust",
+    "studio": "node studio/smuse/scripts/start-all.mjs --supload",
+    "studio:install": "node studio/install.mjs",
     "build:sync": "cd donut-sync && cargo build --release --locked",
     "cargo": "cd src-tauri && cargo",
     "unused-exports:js": "ts-unused-exports tsconfig.json",
@@ -143,7 +147,7 @@
   "packageManager": "pnpm@12.29.0",
   "lint-staged": {
     "**/*.{js,jsx,ts,tsx,json,css}": [
-      "biome check --fix"
+      "biome check --fix --no-errors-on-unmatched"
     ],
     "src-tauri/**/*.rs": [
       "bash -c 'cd src-tauri && cargo fmt --all'",
@@ -151,7 +155,7 @@
       "bash -c 'cd src-tauri && cargo test --lib'"
     ],
     "**/*.{rs,ts,tsx,js,jsx,md}": [
-      "typos"
+      "typos --force-exclude"
     ]
   }
 }

@@ -3025,7 +3025,9 @@
       "feedback": "Gửi phản hồi",
       "feedbackHint": "Báo lỗi hoặc chia sẻ ý tưởng",
       "previews": "Xem trước trực tiếp",
-      "previewsHint": "Mọi profile đang chạy trong một màn hình"
+      "previewsHint": "Mọi profile đang chạy trong một màn hình",
+      "studio": "Studio",
+      "studioHint": "Ứng dụng SMUSE và SUpload"
     },
     "network": "Mạng",
     "integrations": "Tích hợp",
@@ -3048,7 +3050,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Thùng rác",
     "agent": "Tác nhân",
-    "previews": "Xem trước trực tiếp"
+    "previews": "Xem trước trực tiếp",
+    "studio": "Studio"
   },
   "encryption": {
     "required": {
@@ -5563,5 +5566,14 @@
     "syncStopped": "Đồng bộ đã dừng",
     "browserQuit": "Một trình duyệt đã đóng ngay sau khi khởi chạy",
     "logoLabel": "Logo Donut Browser: {{what}}"
+  },
+  "studio": {
+    "reload": "Tải lại",
+    "openInBrowser": "Mở trong trình duyệt",
+    "notRunning": "{{app}} chưa chạy ở {{url}}.",
+    "howToStart": "Mở các app studio từ thư mục repo Donut Browser, rồi thử lại.",
+    "retry": "Thử lại",
+    "running": "Đang chạy",
+    "stopped": "Chưa chạy"
   }
 }

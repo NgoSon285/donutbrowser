@@ -3025,7 +3025,9 @@
       "feedback": "フィードバックを送信",
       "feedbackHint": "不具合の報告やアイデアの共有",
       "previews": "ライブプレビュー",
-      "previewsHint": "実行中のすべてのプロファイルを一覧"
+      "previewsHint": "実行中のすべてのプロファイルを一覧",
+      "studio": "スタジオ",
+      "studioHint": "SMUSE と SUpload"
     },
     "network": "ネットワーク",
     "integrations": "連携",
@@ -3048,7 +3050,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "ゴミ箱",
     "agent": "エージェント",
-    "previews": "ライブプレビュー"
+    "previews": "ライブプレビュー",
+    "studio": "スタジオ"
   },
   "encryption": {
     "required": {
@@ -5563,5 +5566,14 @@
     "syncStopped": "同期が停止しました",
     "browserQuit": "ブラウザが起動直後に終了しました",
     "logoLabel": "Donut Browser ロゴ: {{what}}"
+  },
+  "studio": {
+    "reload": "再読み込み",
+    "openInBrowser": "ブラウザで開く",
+    "notRunning": "{{app}} は {{url}} で起動していません。",
+    "howToStart": "Donut Browser のリポジトリフォルダからスタジオアプリを起動して、もう一度お試しください。",
+    "retry": "再試行",
+    "running": "実行中",
+    "stopped": "停止中"
   }
 }

@@ -69,6 +69,7 @@ import { ProxyManagementDialog } from "@/components/proxy-management-dialog";
 import { type AppPage, pageDirection, RailNav } from "@/components/rail-nav";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { ShortcutsPage } from "@/components/shortcuts-page";
+import { StudioPage } from "@/components/studio-page";
 import { SyncAllDialog } from "@/components/sync-all-dialog";
 import { SyncConfigDialog } from "@/components/sync-config-dialog";
 import { SyncFollowerDialog } from "@/components/sync-follower-dialog";
@@ -221,6 +222,7 @@ const PAGE_TITLE_KEYS = {
   groups: "pageTitle.groups",
   cookieBot: "pageTitle.cookieBot",
   agent: "pageTitle.agent",
+  studio: "pageTitle.studio",
   vpns: "pageTitle.vpns",
   settings: "pageTitle.settings",
   integrations: "pageTitle.integrations",
@@ -759,6 +761,7 @@ export default function Home() {
         break;
       case "shortcuts":
       case "previews":
+      case "studio":
         // Plain page render — nothing else to open.
         break;
     }
@@ -3320,6 +3323,8 @@ export default function Home() {
                   />
                 </div>
               )}
+
+              {currentPage === "studio" && <StudioPage />}
 
               {currentPage === "shortcuts" && (
                 <div className="flex min-h-0 flex-1 flex-col">

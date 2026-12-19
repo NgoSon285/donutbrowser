@@ -3025,7 +3025,9 @@
       "feedback": "发送反馈",
       "feedbackHint": "报告问题或分享想法",
       "previews": "实时预览",
-      "previewsHint": "一览所有运行中的配置文件"
+      "previewsHint": "一览所有运行中的配置文件",
+      "studio": "工作室",
+      "studioHint": "SMUSE 和 SUpload 应用"
     },
     "network": "网络",
     "integrations": "集成",
@@ -3048,7 +3050,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "回收站",
     "agent": "智能体",
-    "previews": "实时预览"
+    "previews": "实时预览",
+    "studio": "工作室"
   },
   "encryption": {
     "required": {
@@ -5563,5 +5566,14 @@
     "syncStopped": "同步已停止",
     "browserQuit": "浏览器启动后不久就关闭了",
     "logoLabel": "Donut Browser 标识：{{what}}"
+  },
+  "studio": {
+    "reload": "重新加载",
+    "openInBrowser": "在浏览器中打开",
+    "notRunning": "{{app}} 未在 {{url}} 运行。",
+    "howToStart": "请在 Donut Browser 仓库文件夹中启动工作室应用，然后重试。",
+    "retry": "重试",
+    "running": "运行中",
+    "stopped": "未运行"
   }
 }

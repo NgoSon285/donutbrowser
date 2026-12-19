@@ -3025,7 +3025,9 @@
       "feedback": "Geri bildirim gönder",
       "feedbackHint": "Hata bildirin veya fikir paylaşın",
       "previews": "Canlı önizlemeler",
-      "previewsHint": "Çalışan tüm profiller tek bakışta"
+      "previewsHint": "Çalışan tüm profiller tek bakışta",
+      "studio": "Stüdyo",
+      "studioHint": "SMUSE ve SUpload"
     },
     "network": "Ağ",
     "integrations": "Entegrasyonlar",
@@ -3048,7 +3050,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "Çöp Kutusu",
     "agent": "Ajan",
-    "previews": "Canlı önizlemeler"
+    "previews": "Canlı önizlemeler",
+    "studio": "Stüdyo"
   },
   "encryption": {
     "required": {
@@ -5563,5 +5566,14 @@
     "syncStopped": "Eşitleme durdu",
     "browserQuit": "Bir tarayıcı başlatıldıktan kısa süre sonra kapandı",
     "logoLabel": "Donut Browser logosu: {{what}}"
+  },
+  "studio": {
+    "reload": "Yenile",
+    "openInBrowser": "Tarayıcıda aç",
+    "notRunning": "{{app}}, {{url}} adresinde çalışmıyor.",
+    "howToStart": "Stüdyo uygulamalarını Donut Browser deposunun klasöründen başlatıp tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "running": "Çalışıyor",
+    "stopped": "Çalışmıyor"
   }
 }

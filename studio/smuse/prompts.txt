@@ -1,0 +1,4 @@
+# Mỗi dòng một job. Ảnh tham chiếu (nếu có) đặt sau "||", cách nhau bởi dấu phẩy.
+Tạo 1 ảnh: ly cà phê sữa đá trên bàn gỗ quán cóc Sài Gòn, buổi sáng, tỉ lệ 1:1
+Tạo 1 video 10 giây: mưa rơi trên mái ngói phố cổ Hội An về đêm, đèn lồng lung linh. Output the video in a vertical 9:16 frame.
+Dùng đúng chú cá vàng trong ảnh đính kèm, tạo 1 video 10 giây: chú cá đớp thức ăn rơi xuống mặt nước. Output the video in a vertical 9:16 frame. || ref/ca-vang.jpg

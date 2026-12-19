@@ -3025,7 +3025,9 @@
       "feedback": "피드백 보내기",
       "feedbackHint": "버그 신고 또는 아이디어 공유",
       "previews": "실시간 미리보기",
-      "previewsHint": "실행 중인 모든 프로필을 한눈에"
+      "previewsHint": "실행 중인 모든 프로필을 한눈에",
+      "studio": "스튜디오",
+      "studioHint": "SMUSE 및 SUpload 앱"
     },
     "network": "네트워크",
     "integrations": "통합",
@@ -3048,7 +3050,8 @@
     "cookieBot": "Cookie Bot",
     "trash": "휴지통",
     "agent": "에이전트",
-    "previews": "실시간 미리보기"
+    "previews": "실시간 미리보기",
+    "studio": "스튜디오"
   },
   "encryption": {
     "required": {
@@ -5563,5 +5566,14 @@
     "syncStopped": "동기화가 멈췄습니다",
     "browserQuit": "브라우저가 실행 직후 종료되었습니다",
     "logoLabel": "Donut Browser 로고: {{what}}"
+  },
+  "studio": {
+    "reload": "새로고침",
+    "openInBrowser": "브라우저에서 열기",
+    "notRunning": "{{app}}이(가) {{url}}에서 실행되고 있지 않습니다.",
+    "howToStart": "Donut Browser 저장소 폴더에서 스튜디오 앱을 실행한 뒤 다시 시도하세요.",
+    "retry": "다시 시도",
+    "running": "실행 중",
+    "stopped": "실행 안 됨"
   }
 }

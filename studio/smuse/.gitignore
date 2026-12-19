@@ -1,0 +1,17 @@
+node_modules/
+web/dist/
+profile/
+out/
+uploads/
+data.json
+data.json.tmp
+cookies.json
+cookies.txt
+server.log
+.DS_Store
+ai-keys.json
+addlivetag-key.txt
+supabase.json
+donut-key.txt
+accounts/
+backups/
